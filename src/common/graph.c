@@ -29,6 +29,14 @@ static int cmp_int32(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
+/* Monta o CSR a partir de uma lista solta de arestas, em quatro fases:
+ *   1. conta o grau de cada vértice em offsets[u + 1] (cada aresta conta para
+ *      as duas pontas; laços são ignorados);
+ *   2. soma acumulada: offsets[u] passa a ser o início da lista de u;
+ *   3. preenche neighbors, com cursor[u] apontando a próxima posição livre de u;
+ *   4. ordena cada lista e descarta vizinhos repetidos, reescrevendo offsets.
+ * As fases 1 a 3 são uma counting sort, O(n + m): evita ordenar o vetor
+ * inteiro de arestas; só as listas, de grau 8 a 16, passam pelo qsort. */
 int graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
                      const int32_t *dst, Graph *out) {
     graph_clear(out);
@@ -60,12 +68,16 @@ int graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
         return -1;
     }
 
+    /* Fase 1: grau de cada vértice. */
     for (int64_t e = 0; e < num_edges; e++) {
         if (src[e] == dst[e]) continue;
         offsets[src[e] + 1]++;
         offsets[dst[e] + 1]++;
     }
+    /* Fase 2: soma acumulada. */
     for (int32_t u = 0; u < n; u++) offsets[u + 1] += offsets[u];
+
+    /* Fase 3: preenche as listas. */
     memcpy(cursor, offsets, ((size_t)n + 1) * sizeof *cursor);
     for (int64_t e = 0; e < num_edges; e++) {
         if (src[e] == dst[e]) continue;
@@ -74,7 +86,7 @@ int graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
     }
     free(cursor);
 
-    /* Ordena cada lista e depois compacta as repetições no próprio vetor.
+    /* Fase 4: ordena cada lista e depois compacta as repetições no próprio vetor.
      * offsets[u + 1] é lido antes de offsets[u] ser sobrescrito, então os
      * limites antigos continuam disponíveis. */
     int32_t write = 0, start = 0;
