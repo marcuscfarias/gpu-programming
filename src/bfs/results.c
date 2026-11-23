@@ -33,8 +33,9 @@ int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *
     if (ftell(f) == 0) fprintf(f, "%s\n", CSV_HEADER);
     char stamp[32];
     utc_timestamp(stamp, sizeof stamp);
-    /* avg_degree é o grau médio real (2m/n), não o grau-alvo do gerador. */
-    fprintf(f, "%s,%s,%d,%lld,%.3f,%llu,%d,%d,%.3f,%.3f,%.3f,0x%016llx,%d\n", stamp,
+    /* avg_degree é o grau médio real (2m/n), não o grau-alvo do gerador. Duas
+     * casas decimais: com três, "6.400" seria lido como milhar em português. */
+    fprintf(f, "%s,%s,%d,%lld,%.2f,%llu,%d,%d,%.2f,%.2f,%.2f,0x%016llx,%d\n", stamp,
             graph_name, g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
             (unsigned long long)g->seed, b->num_levels, b->reps, b->timing.median_ms,
             b->timing.min_ms, b->timing.max_ms, (unsigned long long)checksum, valid);

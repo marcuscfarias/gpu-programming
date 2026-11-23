@@ -66,8 +66,13 @@ done
 [ "$(csv_field 3 12)" = "$(checksum_of "$OUT" | tail -1 | cut -d= -f2)" ] ||
     fail "CSV checksum should match the printed one"
 avg="$(csv_field 2 5)"; n="$(csv_field 2 3)"; m="$(csv_field 2 4)"
-[ "$avg" = "$(awk -v n="$n" -v m="$m" 'BEGIN { printf "%.3f", 2 * m / n }')" ] ||
+[ "$avg" = "$(awk -v n="$n" -v m="$m" 'BEGIN { printf "%.2f", 2 * m / n }')" ] ||
     fail "avg_degree should be 2m/n, got $avg"
+# Duas casas decimais: com três, "6.400" seria lido como milhar em português.
+for col in 5 9 10 11; do
+    [[ "$(csv_field 2 $col)" =~ ^[0-9]+\.[0-9]{2}$ ]] ||
+        fail "column $col should have 2 decimals, got $(csv_field 2 $col)"
+done
 
 expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
 first_checksum="$(checksum_of "$OUT")"
