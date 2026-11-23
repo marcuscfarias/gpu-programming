@@ -15,7 +15,7 @@ APPS      = $(patsubst src/%_main.c,$(BIN)/%,$(APP_SRCS))
 TEST_SRCS = $(wildcard tests/test_*.c)
 TEST_BINS = $(patsubst tests/%.c,$(BIN)/%,$(TEST_SRCS))
 
-.PHONY: all test clean
+.PHONY: all test inputs clean
 .SECONDARY:
 
 all: $(APPS)
@@ -37,6 +37,11 @@ $(OBJ):
 
 test: $(TEST_BINS) $(APPS)
 	@set -e; for t in $(TEST_BINS); do ./$$t; done
+	@bash tests/test_cli.sh
+
+# Generates the default graph sizes (2M, 8M, 16M vertices) into inputs/.
+inputs: $(BIN)/gen_graph
+	./$(BIN)/gen_graph
 
 clean:
 	rm -rf $(BIN)
