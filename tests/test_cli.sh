@@ -81,6 +81,16 @@ expect_exit 1 "$BIN/bfs_seq"
 [[ "$OUT" == *"no graphs found"* ]] || fail "empty inputs/ should be reported: $OUT"
 cd ..
 
+mkdir readonly && cd readonly
+mkdir inputs results
+cp ../inputs/graph_1000_s42.bin inputs/
+chmod 555 results
+expect_exit 1 "$BIN/bfs_seq"
+[[ "$OUT" == *seq.csv* ]] || fail "unwritable results/ should be reported: $OUT"
+expect_exit 1 "$BIN/bfs_seq" --save-levels
+chmod 755 results
+cd ..
+
 # -----------------------------------------------------------------------------
 if [ "$failures" -ne 0 ]; then
     echo "tests/test_cli.sh: $failures failure(s)" >&2

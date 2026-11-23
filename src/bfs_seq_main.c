@@ -119,12 +119,13 @@ static void print_frontiers(const int32_t *level, int32_t n, int32_t num_levels)
     free(sizes);
 }
 
-static void append_csv(const char *path, const Graph *g, int32_t num_levels, int reps,
-                       Timing t, uint64_t checksum, int valid) {
+/* Returns 0 on success, -1 (after printing why) if the line was not written. */
+static int append_csv(const char *path, const Graph *g, int32_t num_levels, int reps,
+                      Timing t, uint64_t checksum, int valid) {
     FILE *f = fopen(CSV_PATH, "a");
     if (!f) {
         fprintf(stderr, "bfs_seq: cannot open '%s': %s\n", CSV_PATH, strerror(errno));
-        return;
+        return -1;
     }
     fseek(f, 0, SEEK_END);
     if (ftell(f) == 0) fprintf(f, "%s\n", CSV_HEADER);
@@ -137,11 +138,15 @@ static void append_csv(const char *path, const Graph *g, int32_t num_levels, int
             base_name(path), g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
             (unsigned long long)g->seed, SOURCE, num_levels, reps, t.median, t.min, t.max,
             (unsigned long long)checksum, valid);
-    if (fclose(f) != 0)
+    if (fclose(f) != 0) {
         fprintf(stderr, "bfs_seq: failed writing '%s': %s\n", CSV_PATH, strerror(errno));
+        return -1;
+    }
+    return 0;
 }
 
-static void save_levels(const char *path, const int32_t *level, int32_t n) {
+/* Returns 0 on success, -1 (after printing why) on failure. */
+static int save_levels(const char *path, const int32_t *level, int32_t n) {
     char out[512];
     const char *name = base_name(path);
     size_t len = strlen(name);
@@ -150,10 +155,12 @@ static void save_levels(const char *path, const int32_t *level, int32_t n) {
     FILE *f = fopen(out, "wb");
     int ok = f && fwrite(level, sizeof *level, (size_t)n, f) == (size_t)n;
     if (f && fclose(f) != 0) ok = 0;
-    if (ok)
-        printf("  levels saved to %s\n", out);
-    else
+    if (!ok) {
         fprintf(stderr, "bfs_seq: cannot write '%s': %s\n", out, strerror(errno));
+        return -1;
+    }
+    printf("  levels saved to %s\n", out);
+    return 0;
 }
 
 static int run_one(const char *path, int reps, int keep_levels) {
@@ -184,13 +191,16 @@ static int run_one(const char *path, int reps, int keep_levels) {
         fprintf(stderr, "bfs_seq: '%s' failed validation at vertex %d: %s\n", path, bad,
                 validate_result_str(vr));
 
-    append_csv(path, &g, num_levels, reps, t, checksum, vr == VALID_OK);
-    if (keep_levels) save_levels(path, level, g.n);
+    /* A measurement that was not recorded is an I/O error; an invalid result
+     * still takes precedence so it is never reported as a mere I/O issue. */
+    int write_failed = append_csv(path, &g, num_levels, reps, t, checksum, vr == VALID_OK) != 0;
+    if (keep_levels && save_levels(path, level, g.n) != 0) write_failed = 1;
     free(level);
     free(queue);
     free(samples);
     graph_free(&g);
-    return vr == VALID_OK ? RUN_OK : RUN_INVALID;
+    if (vr != VALID_OK) return RUN_INVALID;
+    return write_failed ? RUN_IO_ERROR : RUN_OK;
 }
 
 static int parse_reps(const char *arg, int *out) {
