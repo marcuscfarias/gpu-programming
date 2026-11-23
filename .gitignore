@@ -1,0 +1,51 @@
+# --- Claude / assistant tooling (not part of the assignment) ---
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+docs/superpowers/
+tasks/
+
+# --- Build outputs ---
+bin/
+build/
+*.o
+*.obj
+*.a
+*.so
+*.exe
+*.out
+*.ptx
+*.cubin
+*.fatbin
+
+# --- Generated inputs (recreated by bin/gen_graph); keep the folder itself ---
+inputs/*
+!inputs/.gitkeep
+
+# --- Large BFS outputs (results/*.csv stays versioned) ---
+results/*.levels.bin
+
+# --- Profiler reports (large, binary) ---
+*.nsys-rep
+*.qdrep
+*.ncu-rep
+*.sqlite
+
+# --- Python / notebooks ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# --- Packaging ---
+*.zip
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
