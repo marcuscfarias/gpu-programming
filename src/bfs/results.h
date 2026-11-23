@@ -14,10 +14,7 @@
 int results_create_dir(void);
 
 /* Acrescenta uma linha a CSV_PATH, criando o arquivo com o cabeçalho se
- * necessário. Recusa um arquivo cujo cabeçalho seja de outro formato. */
+ * necessário. */
 int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b, int valid);
-
-/* Grava level[0..n) em RESULTS_DIR/<grafo>.levels.bin (int32 little-endian). */
-int results_save_levels(const char *graph_name, const int32_t *level, int32_t n);
 
 #endif

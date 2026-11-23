@@ -49,57 +49,43 @@ HEADER="timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,v
 csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <linha> <coluna>
 checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
-expect_exit 0 "$BIN/bfs_seq"
+expect_exit 1 "$BIN/bfs_seq"
+[[ "$OUT" == *usage* ]] || fail "no arguments should print usage: $OUT"
+[ ! -e results ] || fail "no arguments should not create results/"
+
+expect_exit 0 "$BIN/bfs_seq" inputs/*.bin
 [ "$(sed -n 1p "$CSV" 2>/dev/null)" = "$HEADER" ] || fail "CSV header missing or wrong"
-[ "$(wc -l < "$CSV")" -eq 3 ] || fail "default run should add one line per graph in inputs/"
-[ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "graphs should run in name order"
+[ "$(wc -l < "$CSV")" -eq 3 ] || fail "should add one line per graph"
+[ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "CSV should hold the file name without directories"
 for line in 2 3; do
     [ "$(csv_field $line 11)" = 1 ] || fail "line $line should be valid"
     [ "$(csv_field $line 6)" -gt 1 ] || fail "line $line should have more than one level"
+    [ "$(csv_field $line 7)" = 5 ] || fail "line $line should record 5 reps"
 done
+[[ "$OUT" == *"frontier per level"* ]] || fail "report should show frontier sizes: $OUT"
 
-expect_exit 0 "$BIN/bfs_seq" inputs/graph_1000_s7.bin --reps 3
+expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
 first_checksum="$(checksum_of "$OUT")"
-[ "$(wc -l < "$CSV")" -eq 4 ] || fail "selected file should add exactly one line"
-[ "$(csv_field 4 7)" = 3 ] || fail "--reps 3 not recorded"
-expect_exit 0 "$BIN/bfs_seq" inputs/graph_1000_s7.bin --reps 1
+expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
 [ -n "$first_checksum" ] && [ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
     fail "same graph gave different checksums"
-sed -i '$d' "$CSV"
 
+lines_before="$(wc -l < "$CSV")"
 expect_exit 1 "$BIN/bfs_seq" inputs/graph_1000_s42.bin nope.bin
 [[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
-[ "$(wc -l < "$CSV")" -eq 5 ] || fail "valid file should still run when another one is missing"
+[ "$(wc -l < "$CSV")" -eq $((lines_before + 1)) ] ||
+    fail "valid file should still run when another one is missing"
 
-expect_exit 0 "$BIN/bfs_seq" --save-levels inputs/graph_1000_s42.bin
-[ "$(stat -c %s results/graph_1000_s42.levels.bin 2>/dev/null)" = 4000 ] ||
-    fail "--save-levels should write n int32 values"
-
-expect_exit 1 "$BIN/bfs_seq" --reps 0
-
-mkdir empty && cd empty
-expect_exit 1 "$BIN/bfs_seq"
-[[ "$OUT" == *"no graphs found"* ]] || fail "empty inputs/ should be reported: $OUT"
-cd ..
+# Flag antiga: vira um arquivo inexistente e falha alto.
+expect_exit 1 "$BIN/bfs_seq" --reps 3 inputs/graph_1000_s42.bin
+[[ "$OUT" == *--reps* ]] || fail "old flag should be reported: $OUT"
 
 mkdir readonly && cd readonly
-mkdir inputs results
-cp ../inputs/graph_1000_s42.bin inputs/
+mkdir results
 chmod 555 results
-expect_exit 1 "$BIN/bfs_seq"
+expect_exit 1 "$BIN/bfs_seq" ../inputs/graph_1000_s42.bin
 [[ "$OUT" == *seq.csv* ]] || fail "unwritable results/ should be reported: $OUT"
-expect_exit 1 "$BIN/bfs_seq" --save-levels
 chmod 755 results
-cd ..
-
-# Um CSV com outro layout de colunas não pode receber linhas novas.
-mkdir oldcsv && cd oldcsv
-mkdir inputs results
-cp ../inputs/graph_1000_s42.bin inputs/
-echo "timestamp,file,n,m,avg_degree" > results/seq.csv
-expect_exit 1 "$BIN/bfs_seq"
-[[ "$OUT" == *header* ]] || fail "CSV with another header should be reported: $OUT"
-[ "$(wc -l < results/seq.csv)" -eq 1 ] || fail "CSV with another header should be left untouched"
 cd ..
 
 # -----------------------------------------------------------------------------
