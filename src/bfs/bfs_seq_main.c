@@ -1,6 +1,6 @@
-/* bfs_seq: benchmarks the sequential BFS (source = vertex 0) on graph files and
- * appends one line per graph to results/seq.csv.
- * Usage: bfs_seq [graph.bin ...] [--reps R] [--save-levels] */
+/* bfs_seq: mede o BFS sequencial (origem = vértice 0) em arquivos de grafo e
+ * acrescenta uma linha por grafo a results/seq.csv.
+ * Uso: bfs_seq [graph.bin ...] [--reps R] [--save-levels] */
 #include <dirent.h>
 #include <errno.h>
 #include <getopt.h>
@@ -55,8 +55,8 @@ static int has_bin_suffix(const char *name, size_t len) {
     return len > 4 && strcmp(name + len - 4, ".bin") == 0;
 }
 
-/* Lists the .bin files of INPUT_DIR sorted by name. Returns the count (0 when
- * the directory is missing or empty), or -1 when out of memory. */
+/* Lista os arquivos .bin de INPUT_DIR em ordem alfabética. Retorna a quantidade
+ * (0 se o diretório não existe ou está vazio) ou -1 se faltar memória. */
 static int list_inputs(char ***out) {
     *out = NULL;
     DIR *dir = opendir(INPUT_DIR);
@@ -89,7 +89,7 @@ static int list_inputs(char ***out) {
     return count;
 }
 
-/* One warm-up run, then reps timed runs; returns median/min/max in ms. */
+/* Uma execução de aquecimento e depois reps cronometradas; retorna mediana/mín/máx em ms. */
 static Timing time_bfs(const Graph *g, int32_t *level, int32_t *queue, double *samples,
                        int reps, int32_t *num_levels) {
     bfs_seq(g, SOURCE, level, queue);
@@ -119,8 +119,9 @@ static void print_frontiers(const int32_t *level, int32_t n, int32_t num_levels)
     free(sizes);
 }
 
-/* Rows appended under another header (e.g. from an older version) would mix
- * column layouts without any error, so an existing file must match. */
+/* Linhas acrescentadas sob outro cabeçalho (por exemplo, de uma versão antiga)
+ * misturariam layouts de coluna sem nenhum erro, então um arquivo existente
+ * precisa ter exatamente o cabeçalho atual. */
 static int csv_header_matches(FILE *f) {
     char first[256];
     rewind(f);
@@ -129,7 +130,7 @@ static int csv_header_matches(FILE *f) {
     return strcmp(first, CSV_HEADER) == 0;
 }
 
-/* Returns 0 on success, -1 (after printing why) if the line was not written. */
+/* Retorna 0 em caso de sucesso, -1 (depois de imprimir o motivo) se a linha não foi gravada. */
 static int append_csv(const char *path, const Graph *g, int32_t num_levels, int reps,
                       Timing t, int valid) {
     FILE *f = fopen(CSV_PATH, "a+");
@@ -164,7 +165,7 @@ static int append_csv(const char *path, const Graph *g, int32_t num_levels, int 
     return 0;
 }
 
-/* Returns 0 on success, -1 (after printing why) on failure. */
+/* Retorna 0 em caso de sucesso, -1 (depois de imprimir o motivo) em caso de falha. */
 static int save_levels(const char *path, const int32_t *level, int32_t n) {
     char out[512];
     const char *name = base_name(path);
@@ -210,8 +211,8 @@ static int run_one(const char *path, int reps, int keep_levels) {
         fprintf(stderr, "bfs_seq: '%s' failed validation at vertex %d: %s\n", path, bad,
                 validate_result_str(vr));
 
-    /* A measurement that was not recorded is an I/O error; an invalid result
-     * still takes precedence so it is never reported as a mere I/O issue. */
+    /* Uma medição que não foi registrada é erro de I/O; um resultado inválido
+     * tem precedência para nunca ser reportado como mero problema de I/O. */
     int write_failed = append_csv(path, &g, num_levels, reps, t, vr == VALID_OK) != 0;
     if (keep_levels && save_levels(path, level, g.n) != 0) write_failed = 1;
     free(level);

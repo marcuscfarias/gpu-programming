@@ -6,8 +6,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
-/* The file stores integers in host order; both targets (x86-64 WSL and Colab)
- * are little-endian, which is what the format specifies. */
+/* O arquivo guarda os inteiros na ordem da máquina; os dois alvos (x86-64 no
+ * WSL e no Colab) são little-endian, que é o que o formato especifica. */
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
 #error "graph file format is little-endian; big-endian hosts are not supported"
 #endif
@@ -74,8 +74,9 @@ int graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
     }
     free(cursor);
 
-    /* Sort each list, then compact duplicates in place. offsets[u + 1] is read
-     * before offsets[u] is overwritten, so the old bounds stay available. */
+    /* Ordena cada lista e depois compacta as repetições no próprio vetor.
+     * offsets[u + 1] é lido antes de offsets[u] ser sobrescrito, então os
+     * limites antigos continuam disponíveis. */
     int32_t write = 0, start = 0;
     for (int32_t u = 0; u < n; u++) {
         int32_t end = offsets[u + 1];
@@ -131,7 +132,7 @@ static int fail_read(const char *path, const char *reason, FILE *f, Graph *g) {
     return -1;
 }
 
-/* Rejects files whose CSR arrays could make the BFS read out of bounds. */
+/* Recusa arquivos cujos vetores CSR poderiam fazer o BFS ler fora dos limites. */
 static int csr_is_consistent(const Graph *g) {
     if (g->offsets[0] != 0 || g->offsets[g->n] != 2 * g->m) return 0;
     for (int32_t u = 0; u < g->n; u++)

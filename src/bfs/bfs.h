@@ -3,11 +3,11 @@
 
 #include "common/graph.h"
 
-/* Level-synchronous BFS. Fills level[0..n) with the distance (in edges) from
- * source, or -1 for unreachable vertices; the -1 initialization is done here
- * so it is part of the timed region. queue must hold n entries and is
- * allocated by the caller, keeping allocation out of the timed region.
- * Returns the number of levels (largest level + 1). */
+/* BFS síncrono por nível. Preenche level[0..n) com a distância (em arestas)
+ * de source até cada vértice, ou -1 para os inalcançáveis; a inicialização com
+ * -1 é feita aqui para fazer parte da região cronometrada. queue tem n
+ * posições e é alocada pelo chamador, deixando a alocação fora da medição.
+ * Retorna o número de níveis (maior nível + 1). */
 int32_t bfs_seq(const Graph *g, int32_t source, int32_t *level, int32_t *queue);
 
 #endif

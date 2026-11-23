@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Command-line tests for bin/gen_graph and bin/bfs_seq. They run in a scratch
-# directory so the repository's inputs/ and results/ are never touched.
+# Testes de linha de comando de bin/gen_graph e bin/bfs_seq. Rodam em um
+# diretório temporário para nunca mexer em inputs/ e results/ do repositório.
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +15,7 @@ fail() {
     failures=$((failures + 1))
 }
 
-# expect_exit <code> <command...>: runs the command, keeps its output in $OUT.
+# expect_exit <código> <comando...>: executa o comando e guarda a saída em $OUT.
 expect_exit() {
     local want=$1
     shift
@@ -49,7 +49,7 @@ listing="$(ls inputs | tr '\n' ' ')"
 # --- bfs_seq -----------------------------------------------------------------
 CSV=results/seq.csv
 HEADER="timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid"
-csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <line> <column>
+csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <linha> <coluna>
 checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
 expect_exit 0 "$BIN/bfs_seq"
@@ -95,7 +95,7 @@ expect_exit 1 "$BIN/bfs_seq" --save-levels
 chmod 755 results
 cd ..
 
-# A CSV with another column layout must not get rows appended to it.
+# Um CSV com outro layout de colunas não pode receber linhas novas.
 mkdir oldcsv && cd oldcsv
 mkdir inputs results
 cp ../inputs/graph_1000_s42.bin inputs/

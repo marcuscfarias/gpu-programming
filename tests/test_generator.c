@@ -19,7 +19,7 @@ static int all_reached(const Graph *g) {
     return ok;
 }
 
-/* No self-loops, strictly increasing lists (no duplicates), u->v iff v->u. */
+/* Sem laços, listas estritamente crescentes (sem repetições), u->v sse v->u. */
 static int is_simple_and_symmetric(const Graph *g) {
     for (int32_t u = 0; u < g->n; u++) {
         for (int32_t i = g->offsets[u]; i < g->offsets[u + 1]; i++) {

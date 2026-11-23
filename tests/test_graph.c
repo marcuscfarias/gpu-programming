@@ -107,8 +107,8 @@ static void test_read_missing(void) {
     CHECK(graph_read("bin/does_not_exist.bin", &r) == -1);
 }
 
-/* A corrupted header with a huge m must be rejected before any size
- * arithmetic: 2*m and 8*m would overflow and let the size check pass. */
+/* Um cabeçalho corrompido com m enorme deve ser recusado antes de qualquer
+ * conta de tamanho: 2*m e 8*m estourariam e deixariam a checagem passar. */
 static void test_read_huge_m(void) {
     FILE *f = fopen(TMP_PATH, "wb");
     const uint32_t version = 1;
@@ -135,7 +135,7 @@ static void test_is_connected(void) {
     CHECK(graph_is_connected(&g) == 1);
     graph_free(&g);
 
-    /* {0,1} and {2,3} are separate components. */
+    /* {0,1} e {2,3} são componentes separados. */
     const int32_t split_src[] = {0, 2}, split_dst[] = {1, 3};
     CHECK(graph_from_edges(4, 2, split_src, split_dst, &g) == 0);
     CHECK(graph_is_connected(&g) == 0);

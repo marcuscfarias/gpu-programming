@@ -3,31 +3,34 @@
 
 #include <stdint.h>
 
-/* Undirected, unweighted graph in CSR form. Each edge {u, v} is stored as the
- * arcs u->v and v->u; every adjacency list is sorted ascending. */
+/* Grafo não direcionado e sem pesos em formato CSR. Cada aresta {u, v} é
+ * guardada como os arcos u->v e v->u; toda lista de adjacência fica em ordem
+ * crescente. */
 typedef struct {
     int32_t  n;
-    int64_t  m;          /* undirected edges, after dropping loops/duplicates */
-    double   avg_degree; /* target degree drawn by the generator (0 if built by hand) */
+    int64_t  m;          /* arestas não direcionadas, já sem laços e repetições */
+    double   avg_degree; /* grau-alvo sorteado pelo gerador (0 se montado à mão) */
     uint64_t seed;
-    int32_t *offsets;    /* n + 1 entries */
-    int32_t *neighbors;  /* 2m entries */
+    int32_t *offsets;    /* n + 1 posições */
+    int32_t *neighbors;  /* 2m posições */
 } Graph;
 
-/* All functions return 0 on success and -1 on error, after printing the reason
- * to stderr. On error *out is left empty (safe to graph_free). */
+/* Todas as funções retornam 0 em caso de sucesso e -1 em caso de erro, depois
+ * de imprimir o motivo no stderr. Em caso de erro, *out fica vazio (pode ser
+ * passado a graph_free). */
 
-/* Symmetrizes the edge list, drops self-loops, sorts each adjacency list and
- * removes duplicate edges. src/dst hold num_edges endpoints in [0, n). */
+/* Simetriza a lista de arestas, descarta laços, ordena cada lista de
+ * adjacência e remove arestas repetidas. src/dst guardam num_edges extremos
+ * em [0, n). */
 int  graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
                       const int32_t *dst, Graph *out);
 int  graph_write(const Graph *g, const char *path);
 int  graph_read(const char *path, Graph *out);
 void graph_free(Graph *g);
 
-/* 1 if every vertex is reachable from vertex 0, 0 if not, -1 if out of memory.
- * A plain traversal kept apart from the benchmarked BFS so the generator does
- * not depend on the code it produces inputs for. */
+/* 1 se todo vértice é alcançável a partir do vértice 0, 0 se não, -1 se
+ * faltar memória. É uma travessia simples, separada do BFS medido, para que o
+ * gerador não dependa do código para o qual ele produz as entradas. */
 int  graph_is_connected(const Graph *g);
 
 #endif

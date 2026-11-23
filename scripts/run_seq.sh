@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Full sequential pipeline with the defaults: build, generate the 2M/8M/16M
-# graphs into inputs/ (existing ones are skipped), then benchmark every input
-# and append the measurements to results/seq.csv. Exits with bfs_seq's code.
+# Pipeline sequencial completo com os padrões: compila, gera os grafos de
+# 2M/8M/16M em inputs/ (os que já existem são pulados), mede o BFS em cada
+# entrada e acrescenta as medições a results/seq.csv. Sai com o código do bfs_seq.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

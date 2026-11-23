@@ -1,5 +1,5 @@
-/* gen_graph: writes random connected graphs to inputs/graph_<n>_s<seed>.bin.
- * Usage: gen_graph [n ...] [--seed S] [--force] */
+/* gen_graph: grava grafos aleatórios conexos em inputs/graph_<n>_s<seed>.bin.
+ * Uso: gen_graph [n ...] [--seed S] [--force] */
 #include <errno.h>
 #include <getopt.h>
 #include <stdio.h>
@@ -13,7 +13,7 @@
 
 #define INPUT_DIR    "inputs"
 #define DEFAULT_SEED 42ULL
-/* Largest n for which 2m stays within int32 even at degree 16. */
+/* Maior n para o qual 2m cabe em int32 mesmo com grau 16. */
 #define MAX_VERTICES 134217727L
 
 static const int32_t DEFAULT_SIZES[] = {2000000, 8000000, 16000000};
@@ -51,8 +51,8 @@ static int ensure_dir(const char *path) {
     return -1;
 }
 
-/* Writes to <path>.tmp and renames it, so an interrupted run never leaves a
- * partial .bin that bfs_seq would pick up. */
+/* Grava em <path>.tmp e depois renomeia, para que uma execução interrompida
+ * nunca deixe um .bin parcial que o bfs_seq leria. */
 static int generate_one(int32_t n, uint64_t seed, int force) {
     char path[256], tmp[272];
     snprintf(path, sizeof path, INPUT_DIR "/graph_%d_s%llu.bin", n, (unsigned long long)seed);
@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* Validate every size before generating anything. */
+    /* Valida todos os tamanhos antes de gerar qualquer grafo. */
     int count = argc - optind;
     const int32_t *sizes = DEFAULT_SIZES;
     int32_t *parsed = NULL;

@@ -3,8 +3,8 @@
 #include "generator/randomgenerator.h"
 #include "test_util.h"
 
-/* Reference values come from an independent Python implementation; its
- * splitmix64(0) = 0xe220a8397b1dcdaf matches the published test vector. */
+/* Os valores de referência vêm de uma implementação independente em Python,
+ * cujo splitmix64(0) = 0xe220a8397b1dcdaf bate com o vetor de teste publicado. */
 static void test_next_matches_reference(void) {
     RandomGenerator r;
     randomgenerator_seed(&r, 42);

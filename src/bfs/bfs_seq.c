@@ -3,9 +3,9 @@
 int32_t bfs_seq(const Graph *g, int32_t source, int32_t *level, int32_t *queue) {
     for (int32_t v = 0; v < g->n; v++) level[v] = -1;
 
-    /* One queue walked in slices: [head, end) is the current level's frontier
-     * and everything appended past end forms the next one. The outer loop is
-     * the one that becomes one kernel launch per level in the CUDA version. */
+    /* Uma única fila percorrida em fatias: [head, end) é a fronteira do nível
+     * atual, e tudo o que é acrescentado depois de end forma a próxima. O laço
+     * externo é o que vira um lançamento de kernel por nível na versão CUDA. */
     level[source] = 0;
     queue[0] = source;
     int32_t head = 0, tail = 1, depth = 0;

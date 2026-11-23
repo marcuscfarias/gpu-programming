@@ -3,17 +3,17 @@
 
 #include <stdint.h>
 
-/* xoshiro256** seeded through splitmix64. Implemented here instead of using
- * rand() so the same seed yields the same graph on every platform. */
+/* xoshiro256** inicializado via splitmix64. Implementado aqui em vez de usar
+ * rand() para que a mesma semente gere o mesmo grafo em qualquer plataforma. */
 typedef struct {
     uint64_t s[4];
 } RandomGenerator;
 
 void     randomgenerator_seed(RandomGenerator *r, uint64_t seed);
 uint64_t randomgenerator_next(RandomGenerator *r);
-/* Uniform in [0, bound) without modulo bias (Lemire). bound must be > 0. */
+/* Uniforme em [0, bound) sem o viés do módulo (Lemire). bound > 0. */
 uint64_t randomgenerator_bounded(RandomGenerator *r, uint64_t bound);
-/* Uniform in [0, 1) with 53 bits of precision. */
+/* Uniforme em [0, 1) com 53 bits de precisão. */
 double   randomgenerator_double(RandomGenerator *r);
 
 #endif

@@ -14,14 +14,14 @@ ValidateResult validate_levels(const Graph *g, int32_t source, const int32_t *le
     for (int32_t v = 0; v < g->n; v++)
         if (level[v] < 0) return fail(VALID_UNREACHED, v, bad_vertex);
 
-    /* Rule 4: no shortcut edges, so no level exceeds the true distance. */
+    /* Regra 4: sem arestas de atalho, nenhum nível passa da distância real. */
     for (int32_t u = 0; u < g->n; u++)
         for (int32_t i = g->offsets[u]; i < g->offsets[u + 1]; i++)
             if (abs(level[u] - level[g->neighbors[i]]) > 1)
                 return fail(VALID_BAD_EDGE, u, bad_vertex);
 
-    /* Rule 3: every level is backed by a real path, so none is below the true
-     * distance. */
+    /* Regra 3: todo nível é sustentado por um caminho real, então nenhum fica
+     * abaixo da distância real. */
     for (int32_t v = 0; v < g->n; v++) {
         if (v == source) continue;
         int has_parent = 0;

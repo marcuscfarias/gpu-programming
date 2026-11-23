@@ -12,8 +12,8 @@ static Graph make_graph(int32_t n, int64_t num_edges, const int32_t *src,
     return g;
 }
 
-/* Runs the BFS, checks the expected levels/level count, and that the
- * validator accepts the result. */
+/* Executa o BFS, confere os níveis e o número de níveis esperados e se o
+ * validador aceita o resultado. */
 static void expect_bfs(const Graph *g, int32_t source, const int32_t *expected,
                        int32_t expected_levels) {
     int32_t *level = malloc((size_t)g->n * sizeof *level);
@@ -76,7 +76,7 @@ static void test_validator_rejects_wrong_levels(void) {
     CHECK(validate_levels(&tri, 0, (const int32_t[]){1, 1, 1}, &bad) == VALID_BAD_SOURCE);
     CHECK(validate_levels(&tri, 0, (const int32_t[]){0, 1, -1}, &bad) == VALID_UNREACHED);
     CHECK(bad == 2);
-    /* [0,1,2] passes rules 1-3 but the edge 0-2 is a shortcut. */
+    /* [0,1,2] passa nas regras 1 a 3, mas a aresta 0-2 é um atalho. */
     CHECK(validate_levels(&tri, 0, (const int32_t[]){0, 1, 2}, &bad) == VALID_BAD_EDGE);
     CHECK(bad == 0 || bad == 2);
     graph_free(&tri);

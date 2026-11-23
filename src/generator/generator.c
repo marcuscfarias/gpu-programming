@@ -9,8 +9,9 @@
 #define MIN_DEGREE 8.0
 #define MAX_DEGREE 16.0
 
-/* Spanning tree over a random permutation: each vertex links to a random
- * earlier vertex in the permutation, so every vertex is reachable. */
+/* Árvore geradora sobre uma permutação aleatória: cada vértice se liga a um
+ * vértice sorteado entre os anteriores na permutação, então todos ficam
+ * alcançáveis. */
 static int add_spanning_tree(RandomGenerator *rand_gen, int32_t n, int32_t *src, int32_t *dst) {
     int32_t *perm = malloc((size_t)n * sizeof *perm);
     if (!perm) return -1;
@@ -57,7 +58,7 @@ int generate_random_connected(int32_t n, uint64_t seed, Graph *out) {
     for (int64_t e = n - 1; e < num_edges; e++) {
         int32_t u = (int32_t)randomgenerator_bounded(&rand_gen, (uint64_t)n);
         int32_t v = (int32_t)randomgenerator_bounded(&rand_gen, (uint64_t)n - 1);
-        if (v >= u) v++; /* uniform over v != u, so no self-loops */
+        if (v >= u) v++; /* uniforme sobre v != u, então não há laços */
         src[e] = u;
         dst[e] = v;
     }
