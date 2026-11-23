@@ -107,6 +107,27 @@ static void test_read_missing(void) {
     CHECK(graph_read("bin/does_not_exist.bin", &r) == -1);
 }
 
+/* A corrupted header with a huge m must be rejected before any size
+ * arithmetic: 2*m and 8*m would overflow and let the size check pass. */
+static void test_read_huge_m(void) {
+    FILE *f = fopen(TMP_PATH, "wb");
+    const uint32_t version = 1;
+    const int32_t n = 1, offsets[2] = {0, 0};
+    const int64_t m = (int64_t)1 << 62;
+    const double d = 8.0;
+    const uint64_t seed = 42;
+    fwrite("BFSG", 1, 4, f);
+    fwrite(&version, sizeof version, 1, f);
+    fwrite(&n, sizeof n, 1, f);
+    fwrite(&m, sizeof m, 1, f);
+    fwrite(&d, sizeof d, 1, f);
+    fwrite(&seed, sizeof seed, 1, f);
+    fwrite(offsets, sizeof offsets[0], 2, f);
+    fclose(f);
+    Graph r;
+    CHECK(graph_read(TMP_PATH, &r) == -1);
+}
+
 int main(void) {
     test_build_dedup();
     test_symmetric_sorted();
@@ -115,6 +136,7 @@ int main(void) {
     test_read_bad_magic();
     test_read_truncated();
     test_read_missing();
+    test_read_huge_m();
     remove(TMP_PATH);
     TEST_MAIN_END();
 }

@@ -56,7 +56,7 @@ int generate_random_connected(int32_t n, uint64_t seed, Graph *out) {
     rng_seed(&rng, seed);
     const double d = MIN_DEGREE + (MAX_DEGREE - MIN_DEGREE) * rng_double(&rng);
     const int64_t num_edges = llround((double)n * d / 2.0);
-    if (2 * num_edges > INT32_MAX) {
+    if (num_edges > INT32_MAX / 2) {
         fprintf(stderr, "generator: n=%d with degree %.2f needs %lld arcs, above the int32 limit\n",
                 n, d, (long long)(2 * num_edges));
         return -1;

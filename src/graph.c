@@ -37,7 +37,7 @@ int graph_from_edges(int32_t n, int64_t num_edges, const int32_t *src,
                 n, (long long)num_edges);
         return -1;
     }
-    if (2 * num_edges > INT32_MAX) {
+    if (num_edges > INT32_MAX / 2) {
         fprintf(stderr, "graph_from_edges: %lld edges exceed the int32 arc limit\n",
                 (long long)num_edges);
         return -1;
@@ -159,7 +159,7 @@ int graph_read(const char *path, Graph *out) {
         return fail_read(path, "not a graph file (bad magic, expected \"BFSG\")", f, out);
     if (version != VERSION)
         return fail_read(path, "unsupported format version", f, out);
-    if (out->n < 1 || out->m < 0 || 2 * out->m > INT32_MAX)
+    if (out->n < 1 || out->m < 0 || out->m > INT32_MAX / 2)
         return fail_read(path, "header has invalid n or m", f, out);
 
     long long expected = HEADER_SIZE + 4LL * (out->n + 1LL) + 8LL * out->m;
