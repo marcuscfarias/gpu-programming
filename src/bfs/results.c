@@ -7,7 +7,7 @@
 #include <time.h>
 
 #define CSV_HEADER \
-    "timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid"
+    "timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
 
 int results_create_dir(void) {
     if (mkdir(RESULTS_DIR, 0755) == 0 || errno == EEXIST) return 0;
@@ -22,7 +22,8 @@ static void utc_timestamp(char *out, size_t size) {
     strftime(out, size, "%Y-%m-%dT%H:%M:%SZ", &utc);
 }
 
-int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b, int valid) {
+int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b,
+                       uint64_t checksum, int valid) {
     FILE *f = fopen(CSV_PATH, "a");
     if (!f) {
         fprintf(stderr, "bfs_seq: cannot open '%s': %s\n", CSV_PATH, strerror(errno));
@@ -32,9 +33,11 @@ int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *
     if (ftell(f) == 0) fprintf(f, "%s\n", CSV_HEADER);
     char stamp[32];
     utc_timestamp(stamp, sizeof stamp);
-    fprintf(f, "%s,%s,%d,%lld,%llu,%d,%d,%.3f,%.3f,%.3f,%d\n", stamp, graph_name, g->n,
-            (long long)g->m, (unsigned long long)g->seed, b->num_levels, b->reps,
-            b->timing.median_ms, b->timing.min_ms, b->timing.max_ms, valid);
+    /* avg_degree é o grau médio real (2m/n), não o grau-alvo do gerador. */
+    fprintf(f, "%s,%s,%d,%lld,%.3f,%llu,%d,%d,%.3f,%.3f,%.3f,0x%016llx,%d\n", stamp,
+            graph_name, g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
+            (unsigned long long)g->seed, b->num_levels, b->reps, b->timing.median_ms,
+            b->timing.min_ms, b->timing.max_ms, (unsigned long long)checksum, valid);
     if (fclose(f) != 0) {
         fprintf(stderr, "bfs_seq: failed writing '%s': %s\n", CSV_PATH, strerror(errno));
         return -1;

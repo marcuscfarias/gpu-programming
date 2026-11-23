@@ -44,8 +44,9 @@ static int run_one(const char *path) {
     int32_t bad = -1;                                       /* vértice que falhou, se algum */
     ValidateResult vr = validate_levels(&g, SOURCE, level, &bad); /* confere level[] */
     const char *name = file_name(path);                     /* "inputs/g.bin" -> "g.bin" */
+    uint64_t checksum = levels_checksum(level, g.n);        /* resumo de level[] */
     /* imprime tamanho, fronteira por nível, tempo, checksum e validação */
-    report_run(name, &g, &b, level, levels_checksum(level, g.n), vr);
+    report_run(name, &g, &b, level, checksum, vr);
     if (vr != VALID_OK)                                     /* resultado errado: diz onde */
         fprintf(stderr, "bfs_seq: '%s' failed validation at vertex %d: %s\n", path, bad,
                 validate_result_str(vr));
@@ -54,7 +55,7 @@ static int run_one(const char *path) {
      * não foi registrada é erro de I/O; um resultado inválido tem precedência
      * para nunca ser reportado como mero problema de I/O. */
     /* acrescenta uma linha a results/seq.csv; guarda se a escrita falhou */
-    int write_failed = results_append_csv(name, &g, &b, vr == VALID_OK) != 0;
+    int write_failed = results_append_csv(name, &g, &b, checksum, vr == VALID_OK) != 0;
     free(level);                                            /* libera os vetores do BFS */
     free(queue);
     graph_free(&g);                                         /* libera o grafo */

@@ -45,7 +45,7 @@ listing="$(ls inputs | tr '\n' ' ')"
 
 # --- bfs_seq -----------------------------------------------------------------
 CSV=results/seq.csv
-HEADER="timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid"
+HEADER="timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
 csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <linha> <coluna>
 checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
@@ -58,11 +58,16 @@ expect_exit 0 "$BIN/bfs_seq" inputs/*.bin
 [ "$(wc -l < "$CSV")" -eq 3 ] || fail "should add one line per graph"
 [ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "CSV should hold the file name without directories"
 for line in 2 3; do
-    [ "$(csv_field $line 11)" = 1 ] || fail "line $line should be valid"
-    [ "$(csv_field $line 6)" -gt 1 ] || fail "line $line should have more than one level"
-    [ "$(csv_field $line 7)" = 5 ] || fail "line $line should record 5 reps"
+    [ "$(csv_field $line 13)" = 1 ] || fail "line $line should be valid"
+    [ "$(csv_field $line 7)" -gt 1 ] || fail "line $line should have more than one level"
+    [ "$(csv_field $line 8)" = 5 ] || fail "line $line should record 5 reps"
 done
 [[ "$OUT" == *"frontier per level"* ]] || fail "report should show frontier sizes: $OUT"
+[ "$(csv_field 3 12)" = "$(checksum_of "$OUT" | tail -1 | cut -d= -f2)" ] ||
+    fail "CSV checksum should match the printed one"
+avg="$(csv_field 2 5)"; n="$(csv_field 2 3)"; m="$(csv_field 2 4)"
+[ "$avg" = "$(awk -v n="$n" -v m="$m" 'BEGIN { printf "%.3f", 2 * m / n }')" ] ||
+    fail "avg_degree should be 2m/n, got $avg"
 
 expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
 first_checksum="$(checksum_of "$OUT")"

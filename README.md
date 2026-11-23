@@ -52,7 +52,7 @@ algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
   e o checksum de `level[]` permite comparar as versões sequencial e CUDA.
 
 Cada grafo medido vira uma linha em `results/seq.csv`, com as colunas
-`timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid`.
+`timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid`.
 
 ## 2. Representação do grafo
 

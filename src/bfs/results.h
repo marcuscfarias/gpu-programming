@@ -15,6 +15,7 @@ int results_create_dir(void);
 
 /* Acrescenta uma linha a CSV_PATH, criando o arquivo com o cabeçalho se
  * necessário. */
-int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b, int valid);
+int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b,
+                       uint64_t checksum, int valid);
 
 #endif
