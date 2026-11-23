@@ -46,6 +46,41 @@ listing="$(ls inputs | tr '\n' ' ')"
 [ "$listing" = "graph_1000_s42.bin graph_1000_s7.bin " ] ||
     fail "inputs/ should hold only the two valid graphs, has: $listing"
 
+# --- bfs_seq -----------------------------------------------------------------
+CSV=results/seq.csv
+HEADER="timestamp,file,n,m,avg_degree,seed,source,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
+csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <line> <column>
+
+expect_exit 0 "$BIN/bfs_seq"
+[ "$(sed -n 1p "$CSV" 2>/dev/null)" = "$HEADER" ] || fail "CSV header missing or wrong"
+[ "$(wc -l < "$CSV")" -eq 3 ] || fail "default run should add one line per graph in inputs/"
+[ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "graphs should run in name order"
+for line in 2 3; do
+    [ "$(csv_field $line 14)" = 1 ] || fail "line $line should be valid"
+    [ "$(csv_field $line 8)" -gt 1 ] || fail "line $line should have more than one level"
+    [ "$(csv_field $line 7)" = 0 ] || fail "source should always be vertex 0"
+done
+
+expect_exit 0 "$BIN/bfs_seq" inputs/graph_1000_s7.bin --reps 3
+[ "$(wc -l < "$CSV")" -eq 4 ] || fail "selected file should add exactly one line"
+[ "$(csv_field 4 9)" = 3 ] || fail "--reps 3 not recorded"
+[ "$(csv_field 3 13)" = "$(csv_field 4 13)" ] || fail "same graph gave different checksums"
+
+expect_exit 1 "$BIN/bfs_seq" inputs/graph_1000_s42.bin nope.bin
+[[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
+[ "$(wc -l < "$CSV")" -eq 5 ] || fail "valid file should still run when another one is missing"
+
+expect_exit 0 "$BIN/bfs_seq" --save-levels inputs/graph_1000_s42.bin
+[ "$(stat -c %s results/graph_1000_s42.levels.bin 2>/dev/null)" = 4000 ] ||
+    fail "--save-levels should write n int32 values"
+
+expect_exit 1 "$BIN/bfs_seq" --reps 0
+
+mkdir empty && cd empty
+expect_exit 1 "$BIN/bfs_seq"
+[[ "$OUT" == *"no graphs found"* ]] || fail "empty inputs/ should be reported: $OUT"
+cd ..
+
 # -----------------------------------------------------------------------------
 if [ "$failures" -ne 0 ]; then
     echo "tests/test_cli.sh: $failures failure(s)" >&2
