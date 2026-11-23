@@ -16,9 +16,11 @@ objetivo de reduzir o tempo de execução e analisar o comportamento da aplicaç
 
 ### 1.1 O problema
 
-Dado um grafo e um vértice de origem, o BFS calcula a distância mínima (em arestas) da
-origem até cada vértice. A saída é o vetor `nivel[v]`, que é único para um grafo e uma
-origem: as versões sequencial e CUDA devem produzir exatamente o mesmo vetor.
+Dado um grafo e um vértice de origem (`source`, sempre o vértice 0), o BFS calcula a
+distância mínima (em arestas) da origem até cada vértice. A saída é o vetor `level[]`:
+`level[v]` é o nível de `v`, ou seja, sua distância até a origem. Esse vetor é único
+para um grafo e uma origem, então as versões sequencial e CUDA devem produzir
+exatamente o mesmo `level[]`.
 
 ### 1.2 Tipo de grafo
 
@@ -27,24 +29,30 @@ origem: as versões sequencial e CUDA devem produzir exatamente o mesmo vetor.
 | Direção e pesos | Não direcionado, sem pesos |
 | Laços e arestas repetidas | Não existem |
 | Conectividade | 100% conexo |
-| Família | Aleatório, grau médio sorteado entre 8 e 16 |
+| Família | Aleatório, grau médio (`avg_degree`) sorteado entre 8 e 16 |
 | Representação | CSR (Compressed Sparse Row) |
 | Tamanhos dos testes | 2M, 8M e 16M vértices |
 
-O gerador recebe só o número de vértices. Uma semente fixa garante o mesmo grafo em
-qualquer máquina.
+O gerador (`gen_graph`) recebe o número de vértices `n`. A semente (`--seed`, padrão
+42) é fixa, então o mesmo `n` e a mesma semente geram o mesmo grafo em qualquer máquina.
 
 ### 1.3 Abordagem do BFS sequencial
 
-BFS síncrono por nível: os vértices do nível *k* (a fronteira) geram a fronteira do
-nível *k+1*. O custo é O(n + m). O laço por nível corresponde a um lançamento de kernel
-por nível na versão CUDA, então as duas versões executam o mesmo algoritmo.
+BFS síncrono por nível (`bfs_seq`): os vértices do nível *k* (a fronteira, *frontier*)
+geram a fronteira do nível *k+1*. O custo é O(n + m). O laço por nível corresponde a um
+lançamento de kernel por nível na versão CUDA, então as duas versões executam o mesmo
+algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
 
 ### 1.4 O que é medido
 
-- **Tempo total:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
-  validação). 1 aquecimento + 5 execuções; reporta-se a mediana.
-- **Corretude:** toda execução passa por um validador do vetor `nivel[]`.
+- **Tempo:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
+  validação). 1 aquecimento (*warm-up*) + 5 repetições (`--reps`); reporta-se a
+  mediana (`median_ms`), além do mínimo e do máximo.
+- **Corretude:** toda execução passa pelo validador de `level[]` (`validate_levels`),
+  e o checksum de `level[]` permite comparar as versões sequencial e CUDA.
+
+Cada grafo medido vira uma linha em `results/seq.csv`, com as colunas
+`timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid`.
 
 ## 2. Representação do grafo
 
