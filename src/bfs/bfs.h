@@ -1,7 +1,7 @@
 #ifndef BFS_H
 #define BFS_H
 
-#include "graph.h"
+#include "common/graph.h"
 
 /* Level-synchronous BFS. Fills level[0..n) with the distance (in edges) from
  * source, or -1 for unreachable vertices; the -1 initialization is done here

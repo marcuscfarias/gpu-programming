@@ -1,7 +1,7 @@
 #ifndef GENERATOR_H
 #define GENERATOR_H
 
-#include "graph.h"
+#include "common/graph.h"
 
 /* Random connected graph on n vertices. Draws the target average degree d
  * uniformly in [8, 16] (first draw after seeding, so it does not depend on n),

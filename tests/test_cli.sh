@@ -48,23 +48,27 @@ listing="$(ls inputs | tr '\n' ' ')"
 
 # --- bfs_seq -----------------------------------------------------------------
 CSV=results/seq.csv
-HEADER="timestamp,file,n,m,avg_degree,seed,source,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
+HEADER="timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid"
 csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <line> <column>
+checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
 expect_exit 0 "$BIN/bfs_seq"
 [ "$(sed -n 1p "$CSV" 2>/dev/null)" = "$HEADER" ] || fail "CSV header missing or wrong"
 [ "$(wc -l < "$CSV")" -eq 3 ] || fail "default run should add one line per graph in inputs/"
 [ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "graphs should run in name order"
 for line in 2 3; do
-    [ "$(csv_field $line 14)" = 1 ] || fail "line $line should be valid"
-    [ "$(csv_field $line 8)" -gt 1 ] || fail "line $line should have more than one level"
-    [ "$(csv_field $line 7)" = 0 ] || fail "source should always be vertex 0"
+    [ "$(csv_field $line 11)" = 1 ] || fail "line $line should be valid"
+    [ "$(csv_field $line 6)" -gt 1 ] || fail "line $line should have more than one level"
 done
 
 expect_exit 0 "$BIN/bfs_seq" inputs/graph_1000_s7.bin --reps 3
+first_checksum="$(checksum_of "$OUT")"
 [ "$(wc -l < "$CSV")" -eq 4 ] || fail "selected file should add exactly one line"
-[ "$(csv_field 4 9)" = 3 ] || fail "--reps 3 not recorded"
-[ "$(csv_field 3 13)" = "$(csv_field 4 13)" ] || fail "same graph gave different checksums"
+[ "$(csv_field 4 7)" = 3 ] || fail "--reps 3 not recorded"
+expect_exit 0 "$BIN/bfs_seq" inputs/graph_1000_s7.bin --reps 1
+[ -n "$first_checksum" ] && [ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
+    fail "same graph gave different checksums"
+sed -i '$d' "$CSV"
 
 expect_exit 1 "$BIN/bfs_seq" inputs/graph_1000_s42.bin nope.bin
 [[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
@@ -89,6 +93,16 @@ expect_exit 1 "$BIN/bfs_seq"
 [[ "$OUT" == *seq.csv* ]] || fail "unwritable results/ should be reported: $OUT"
 expect_exit 1 "$BIN/bfs_seq" --save-levels
 chmod 755 results
+cd ..
+
+# A CSV with another column layout must not get rows appended to it.
+mkdir oldcsv && cd oldcsv
+mkdir inputs results
+cp ../inputs/graph_1000_s42.bin inputs/
+echo "timestamp,file,n,m,avg_degree" > results/seq.csv
+expect_exit 1 "$BIN/bfs_seq"
+[[ "$OUT" == *header* ]] || fail "CSV with another header should be reported: $OUT"
+[ "$(wc -l < results/seq.csv)" -eq 1 ] || fail "CSV with another header should be left untouched"
 cd ..
 
 # -----------------------------------------------------------------------------

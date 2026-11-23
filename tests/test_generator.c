@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bfs.h"
-#include "generator.h"
+#include "bfs/bfs.h"
+#include "generator/generator.h"
 #include "test_util.h"
 
 static int all_reached(const Graph *g) {

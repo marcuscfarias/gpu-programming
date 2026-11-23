@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 #include "generator.h"
-#include "timer.h"
+#include "common/timer.h"
 
 #define INPUT_DIR    "inputs"
 #define DEFAULT_SEED 42ULL

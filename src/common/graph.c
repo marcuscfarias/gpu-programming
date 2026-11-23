@@ -182,3 +182,31 @@ int graph_read(const char *path, Graph *out) {
         return fail_read(path, "corrupted CSR arrays", NULL, out);
     return 0;
 }
+
+int graph_is_connected(const Graph *g) {
+    unsigned char *seen = calloc((size_t)g->n, sizeof *seen);
+    int32_t *stack = malloc((size_t)g->n * sizeof *stack);
+    if (!seen || !stack) {
+        fprintf(stderr, "graph_is_connected: out of memory for n=%d\n", g->n);
+        free(seen);
+        free(stack);
+        return -1;
+    }
+    int32_t top = 0, reached = 1;
+    seen[0] = 1;
+    stack[top++] = 0;
+    while (top > 0) {
+        const int32_t u = stack[--top];
+        for (int32_t i = g->offsets[u]; i < g->offsets[u + 1]; i++) {
+            const int32_t v = g->neighbors[i];
+            if (!seen[v]) {
+                seen[v] = 1;
+                reached++;
+                stack[top++] = v;
+            }
+        }
+    }
+    free(seen);
+    free(stack);
+    return reached == g->n;
+}

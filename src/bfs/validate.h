@@ -1,7 +1,7 @@
 #ifndef VALIDATE_H
 #define VALIDATE_H
 
-#include "graph.h"
+#include "common/graph.h"
 
 typedef enum {
     VALID_OK = 0,

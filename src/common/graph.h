@@ -25,4 +25,9 @@ int  graph_write(const Graph *g, const char *path);
 int  graph_read(const char *path, Graph *out);
 void graph_free(Graph *g);
 
+/* 1 if every vertex is reachable from vertex 0, 0 if not, -1 if out of memory.
+ * A plain traversal kept apart from the benchmarked BFS so the generator does
+ * not depend on the code it produces inputs for. */
+int  graph_is_connected(const Graph *g);
+
 #endif

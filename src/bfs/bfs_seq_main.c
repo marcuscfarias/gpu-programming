@@ -11,13 +11,13 @@
 #include <time.h>
 
 #include "bfs.h"
-#include "timer.h"
+#include "common/timer.h"
 #include "validate.h"
 
 #define INPUT_DIR    "inputs"
 #define RESULTS_DIR  "results"
 #define CSV_PATH     RESULTS_DIR "/seq.csv"
-#define CSV_HEADER   "timestamp,file,n,m,avg_degree,seed,source,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
+#define CSV_HEADER   "timestamp,file,vertices,edges,seed,levels,reps,median_ms,min_ms,max_ms,valid"
 #define SOURCE       0
 #define DEFAULT_REPS 5
 #define MAX_REPS     1000000L
@@ -119,25 +119,44 @@ static void print_frontiers(const int32_t *level, int32_t n, int32_t num_levels)
     free(sizes);
 }
 
+/* Rows appended under another header (e.g. from an older version) would mix
+ * column layouts without any error, so an existing file must match. */
+static int csv_header_matches(FILE *f) {
+    char first[256];
+    rewind(f);
+    if (!fgets(first, sizeof first, f)) return 0;
+    first[strcspn(first, "\r\n")] = '\0';
+    return strcmp(first, CSV_HEADER) == 0;
+}
+
 /* Returns 0 on success, -1 (after printing why) if the line was not written. */
 static int append_csv(const char *path, const Graph *g, int32_t num_levels, int reps,
-                      Timing t, uint64_t checksum, int valid) {
-    FILE *f = fopen(CSV_PATH, "a");
+                      Timing t, int valid) {
+    FILE *f = fopen(CSV_PATH, "a+");
     if (!f) {
         fprintf(stderr, "bfs_seq: cannot open '%s': %s\n", CSV_PATH, strerror(errno));
         return -1;
     }
     fseek(f, 0, SEEK_END);
-    if (ftell(f) == 0) fprintf(f, "%s\n", CSV_HEADER);
+    if (ftell(f) == 0) {
+        fprintf(f, "%s\n", CSV_HEADER);
+    } else if (!csv_header_matches(f)) {
+        fprintf(stderr,
+                "bfs_seq: '%s' has a different header (older format?); move it aside "
+                "so a new one is created\n",
+                CSV_PATH);
+        fclose(f);
+        return -1;
+    }
+    fseek(f, 0, SEEK_END);
     char stamp[32];
     time_t now = time(NULL);
     struct tm utc;
     gmtime_r(&now, &utc);
     strftime(stamp, sizeof stamp, "%Y-%m-%dT%H:%M:%SZ", &utc);
-    fprintf(f, "%s,%s,%d,%lld,%.3f,%llu,%d,%d,%d,%.3f,%.3f,%.3f,0x%016llx,%d\n", stamp,
-            base_name(path), g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
-            (unsigned long long)g->seed, SOURCE, num_levels, reps, t.median, t.min, t.max,
-            (unsigned long long)checksum, valid);
+    fprintf(f, "%s,%s,%d,%lld,%llu,%d,%d,%.3f,%.3f,%.3f,%d\n", stamp, base_name(path), g->n,
+            (long long)g->m, (unsigned long long)g->seed, num_levels, reps, t.median, t.min,
+            t.max, valid);
     if (fclose(f) != 0) {
         fprintf(stderr, "bfs_seq: failed writing '%s': %s\n", CSV_PATH, strerror(errno));
         return -1;
@@ -181,7 +200,7 @@ static int run_one(const char *path, int reps, int keep_levels) {
     ValidateResult vr = validate_levels(&g, SOURCE, level, &bad);
     uint64_t checksum = levels_checksum(level, g.n);
 
-    printf("%s: n=%d m=%lld levels=%d\n", base_name(path), g.n, (long long)g.m, num_levels);
+    printf("%s: n=%d edges=%lld levels=%d\n", base_name(path), g.n, (long long)g.m, num_levels);
     print_frontiers(level, g.n, num_levels);
     printf("  time (ms): median=%.3f min=%.3f max=%.3f (%d reps + 1 warm-up)\n", t.median,
            t.min, t.max, reps);
@@ -193,7 +212,7 @@ static int run_one(const char *path, int reps, int keep_levels) {
 
     /* A measurement that was not recorded is an I/O error; an invalid result
      * still takes precedence so it is never reported as a mere I/O issue. */
-    int write_failed = append_csv(path, &g, num_levels, reps, t, checksum, vr == VALID_OK) != 0;
+    int write_failed = append_csv(path, &g, num_levels, reps, t, vr == VALID_OK) != 0;
     if (keep_levels && save_levels(path, level, g.n) != 0) write_failed = 1;
     free(level);
     free(queue);

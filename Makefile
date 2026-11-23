@@ -1,17 +1,22 @@
 # Sequential BFS baseline. Build and test on Linux (WSL Ubuntu or Google Colab).
-CC     = gcc
-CFLAGS = -std=c11 -O3 -Wall -Wextra -D_GNU_SOURCE -MMD -MP
-LDLIBS = -lm
+CC       = gcc
+CPPFLAGS = -Isrc
+CFLAGS   = -std=c11 -O3 -Wall -Wextra -D_GNU_SOURCE -MMD -MP
+LDLIBS   = -lm
 
 BIN = bin
 OBJ = $(BIN)/obj
 
-# Every src/*.c except the *_main.c entry points is a library module shared by
-# the executables and the tests.
-LIB_SRCS  = $(filter-out %_main.c,$(wildcard src/*.c))
-LIB_OBJS  = $(patsubst src/%.c,$(OBJ)/%.o,$(LIB_SRCS))
-APP_SRCS  = $(wildcard src/*_main.c)
-APPS      = $(patsubst src/%_main.c,$(BIN)/%,$(APP_SRCS))
+# src/common is shared; src/generator and src/bfs are independent programs that
+# only depend on common. Each program links its own folder plus common, so an
+# accidental include across them fails at link time. Every *.c except the
+# *_main.c entry points is a library module.
+module_objs    = $(patsubst src/%.c,$(OBJ)/%.o,$(filter-out %_main.c,$(wildcard src/$(1)/*.c)))
+COMMON_OBJS    = $(call module_objs,common)
+GENERATOR_OBJS = $(call module_objs,generator)
+BFS_OBJS       = $(call module_objs,bfs)
+
+APPS      = $(BIN)/gen_graph $(BIN)/bfs_seq
 TEST_SRCS = $(wildcard tests/test_*.c)
 TEST_BINS = $(patsubst tests/%.c,$(BIN)/%,$(TEST_SRCS))
 
@@ -20,20 +25,24 @@ TEST_BINS = $(patsubst tests/%.c,$(BIN)/%,$(TEST_SRCS))
 
 all: $(APPS)
 
-$(OBJ)/%.o: src/%.c | $(OBJ)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJ)/%.o: src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(OBJ)/%.o: tests/%.c | $(OBJ)
-	$(CC) $(CFLAGS) -Isrc -c $< -o $@
+$(OBJ)/tests/%.o: tests/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(BIN)/%: $(OBJ)/%_main.o $(LIB_OBJS)
+$(BIN)/gen_graph: $(OBJ)/generator/gen_graph_main.o $(GENERATOR_OBJS) $(COMMON_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-$(BIN)/test_%: $(OBJ)/test_%.o $(LIB_OBJS)
+$(BIN)/bfs_seq: $(OBJ)/bfs/bfs_seq_main.o $(BFS_OBJS) $(COMMON_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-$(OBJ):
-	mkdir -p $@
+# Tests may check one module against another (e.g. the generator's output
+# through the BFS), so they link every module.
+$(BIN)/test_%: $(OBJ)/tests/test_%.o $(COMMON_OBJS) $(GENERATOR_OBJS) $(BFS_OBJS)
+	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
 test: $(TEST_BINS) $(APPS)
 	@set -e; for t in $(TEST_BINS); do ./$$t; done
@@ -50,4 +59,4 @@ run:
 clean:
 	rm -rf $(BIN)
 
--include $(wildcard $(OBJ)/*.d)
+-include $(wildcard $(OBJ)/*/*.d)

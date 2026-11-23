@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "graph.h"
+#include "common/graph.h"
 #include "test_util.h"
 
 #define TMP_PATH "bin/test_tmp_graph.bin"
@@ -128,6 +128,24 @@ static void test_read_huge_m(void) {
     CHECK(graph_read(TMP_PATH, &r) == -1);
 }
 
+static void test_is_connected(void) {
+    Graph g;
+    const int32_t path_src[] = {0, 1, 2}, path_dst[] = {1, 2, 3};
+    CHECK(graph_from_edges(4, 3, path_src, path_dst, &g) == 0);
+    CHECK(graph_is_connected(&g) == 1);
+    graph_free(&g);
+
+    /* {0,1} and {2,3} are separate components. */
+    const int32_t split_src[] = {0, 2}, split_dst[] = {1, 3};
+    CHECK(graph_from_edges(4, 2, split_src, split_dst, &g) == 0);
+    CHECK(graph_is_connected(&g) == 0);
+    graph_free(&g);
+
+    CHECK(graph_from_edges(1, 0, NULL, NULL, &g) == 0);
+    CHECK(graph_is_connected(&g) == 1);
+    graph_free(&g);
+}
+
 int main(void) {
     test_build_dedup();
     test_symmetric_sorted();
@@ -137,6 +155,7 @@ int main(void) {
     test_read_truncated();
     test_read_missing();
     test_read_huge_m();
+    test_is_connected();
     remove(TMP_PATH);
     TEST_MAIN_END();
 }
