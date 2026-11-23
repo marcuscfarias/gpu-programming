@@ -25,25 +25,22 @@ expect_exit() {
 }
 
 # --- gen_graph ---------------------------------------------------------------
+expect_exit 0 "$BIN/gen_graph" 1000 1500
+[ -f inputs/graph_1000_s42.bin ] || fail "gen_graph did not create inputs/graph_1000_s42.bin"
+[ -f inputs/graph_1500_s42.bin ] || fail "gen_graph did not create inputs/graph_1500_s42.bin"
+
+# Sem --force: rodar de novo regera, nunca pula.
 expect_exit 0 "$BIN/gen_graph" 1000
-[ -f inputs/graph_1000_s42.bin ] || fail "gen_graph 1000 did not create inputs/graph_1000_s42.bin"
+[[ "$OUT" == *generated* ]] || fail "existing graph should be regenerated: $OUT"
 
-expect_exit 0 "$BIN/gen_graph" 1000
-[[ "$OUT" == *skip* ]] || fail "existing graph was not skipped: $OUT"
-
-expect_exit 0 "$BIN/gen_graph" 1000 --force
-[[ "$OUT" != *skip* ]] || fail "--force still skipped: $OUT"
-
-expect_exit 0 "$BIN/gen_graph" 1000 --seed 7
-[ -f inputs/graph_1000_s7.bin ] || fail "--seed 7 did not create inputs/graph_1000_s7.bin"
-
-for bad in 2M 0 1 -5 abc 99999999999; do
+for bad in 2M 0 1 -5 abc 99999999999 --seed --force; do
     expect_exit 1 "$BIN/gen_graph" "$bad"
 done
-expect_exit 1 "$BIN/gen_graph" 1000 --seed abc
+expect_exit 1 "$BIN/gen_graph" 1000 --seed 7
+[[ "$OUT" != *generated* ]] || fail "sizes must all be validated before generating: $OUT"
 
 listing="$(ls inputs | tr '\n' ' ')"
-[ "$listing" = "graph_1000_s42.bin graph_1000_s7.bin " ] ||
+[ "$listing" = "graph_1000_s42.bin graph_1500_s42.bin " ] ||
     fail "inputs/ should hold only the two valid graphs, has: $listing"
 
 # --- bfs_seq -----------------------------------------------------------------
