@@ -33,8 +33,8 @@ exatamente o mesmo `level[]`.
 | Representação | CSR (Compressed Sparse Row) |
 | Tamanhos dos testes | 2M, 8M e 16M vértices |
 
-O gerador (`gen_graph`) recebe o número de vértices `n`. A semente (`--seed`, padrão
-42) é fixa, então o mesmo `n` e a mesma semente geram o mesmo grafo em qualquer máquina.
+O gerador (`gen_graph`) recebe o número de vértices `n`. A semente (`SEED`, 42) é
+fixa, então o mesmo `n` gera o mesmo grafo em qualquer máquina.
 
 ### 1.3 Abordagem do BFS sequencial
 
@@ -46,7 +46,7 @@ algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
 ### 1.4 O que é medido
 
 - **Tempo:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
-  validação). 1 aquecimento (*warm-up*) + 5 repetições (`--reps`); reporta-se a
+  validação). 1 aquecimento (*warm-up*) + 5 repetições (`REPS`); reporta-se a
   mediana (`median_ms`), além do mínimo e do máximo.
 - **Corretude:** toda execução passa pelo validador de `level[]` (`validate_levels`),
   e o checksum de `level[]` permite comparar as versões sequencial e CUDA.
