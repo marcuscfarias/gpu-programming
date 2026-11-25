@@ -39,7 +39,8 @@ static int run_one(const BfsImpl *impl, const char *path) {
         return RUN_IO_ERROR;                                /* e desiste deste grafo */
     }
     void *work = impl->prepare(&g);                         /* fila (seq) ou grafo na GPU (cuda) */
-    if (!work) {                                            /* o preparo já disse o motivo */
+    if (!work) {                                            /* o preparo já disse o motivo; */
+        fprintf(stderr, "bfs: '%s' failed to prepare --impl %s\n", path, impl->name); /* e o grafo */
         free(level); graph_free(&g);
         return RUN_IO_ERROR;
     }

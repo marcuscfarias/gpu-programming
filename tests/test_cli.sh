@@ -89,6 +89,12 @@ last="$(wc -l < "$CSV")"
 [ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
     fail "cuda checksum $(checksum_of "$OUT") should match seq $first_checksum"
 
+# Sem GPU visível o preparo falha: sai com 1, diz qual grafo e não grava linha.
+lines_before="$(wc -l < "$CSV")"
+expect_exit 1 env CUDA_VISIBLE_DEVICES= "$BIN/bfs" --impl cuda inputs/graph_1000_s42.bin
+[[ "$OUT" == *graph_1000_s42.bin* ]] || fail "cuda failure should name the graph: $OUT"
+[ "$(wc -l < "$CSV")" -eq "$lines_before" ] || fail "cuda failure should not record a row"
+
 lines_before="$(wc -l < "$CSV")"
 expect_exit 1 "$BIN/bfs" inputs/graph_1000_s42.bin nope.bin
 [[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
