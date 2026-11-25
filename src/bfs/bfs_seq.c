@@ -1,29 +1,42 @@
 #include "bfs.h"
 
-int32_t bfs_seq(const Graph *g, int32_t source, int32_t *level, int32_t *queue) {
-    
-    for (int32_t v = 0; v < g->n; v++) 
-        level[v] = -1;
+#include <stdio.h>
 
-    /* Uma única fila percorrida em fatias: [head, end) é a fronteira do nível
-     * atual, e tudo o que é acrescentado depois de end forma a próxima. O laço
-     * externo é o que vira um lançamento de kernel por nível na versão CUDA. */
-    level[source] = 0;
-    queue[0] = source;
-    int32_t head = 0, tail = 1, depth = 0;
-    while (head < tail) {
-        const int32_t end = tail;
-        for (; head < end; head++) {
-            const int32_t v = queue[head];
-            for (int32_t i = g->offsets[v]; i < g->offsets[v + 1]; i++) {
-                const int32_t w = g->neighbors[i];
-                if (level[w] < 0) {
-                    level[w] = depth + 1;
-                    queue[tail++] = w;
+int32_t bfs_seq(const Graph *g, int32_t source, int32_t *level, int32_t *queue) {
+    //printf("bfs_seq: n=%d source=%d\n", g->n, source);
+    for (int32_t v = 0; v < g->n; v++)                  /* para cada vértice: */
+        level[v] = -1;                                  /* marca como não visitado */
+    
+    /*printf("offsets:");
+    for (int32_t v = 0; v <= g->n; v++)
+        printf(" %d", g->offsets[v]);
+    printf("\n");
+
+    printf("neighbors:");
+    for (int32_t i = 0; i < g->offsets[g->n]; i++)
+        printf(" %d", g->neighbors[i]);
+    printf("\n");*/
+
+    level[source] = 0;                                  /* a origem está no nível 0 */
+    queue[0] = source;                                  /* e é a única da 1ª fronteira */
+    int32_t head = 0, tail = 1, depth = 0;              /* início, fim da fila e nível atual */
+    
+    while (head < tail) {                               /* enquanto a fronteira não for vazia: */
+        const int32_t end = tail;                       /* fronteira atual = queue[head..end) */
+        //printf("level %d: %d vertices\n", depth, end - head);
+        while (head < end) {                            /* para cada vértice da fronteira: */
+            const int32_t v = queue[head];              /* pega o vértice v */
+            for (int32_t i = g->offsets[v]; i < g->offsets[v + 1]; i++) { /* vizinhos de v */
+                const int32_t w = g->neighbors[i];      /* pega o vizinho w */
+                if (level[w] < 0) {                     /* w ainda não foi visitado? */
+                    level[w] = depth + 1;               /* fica no próximo nível */
+                    queue[tail++] = w;                  /* entra na próxima fronteira */
                 }
             }
+            head++;                                     /* avança para o próximo da fila */
         }
-        depth++;
+        depth++;                                        /* terminou o nível; passa ao próximo */
     }
-    return depth;
+    //printf("bfs_seq: %d levels, %d vertices reached\n", depth, tail);
+    return depth;                                       /* número de níveis */
 }
