@@ -18,6 +18,11 @@
 /* Também são os códigos de saída do programa. */
 enum { RUN_OK = 0, RUN_IO_ERROR = 1, RUN_INVALID = 2 };
 
+/* Adapta bfs_seq à BfsFunction: o espaço de trabalho do sequencial é a fila. */
+static int32_t run_seq(const Graph *g, int32_t source, int32_t *level, void *work) {
+    return bfs_seq(g, source, level, work);
+}
+
 /* Nome do arquivo sem os diretórios: "inputs/g.bin" -> "g.bin". */
 static const char *file_name(const char *path) {
     const char *slash = strrchr(path, '/');
@@ -40,7 +45,12 @@ static int run_one(const char *path) {
 
     /* Fase 2: roda o BFS e mede o tempo. */
     /* 1 aquecimento + REPS execuções cronometradas; preenche level e samples */
-    Benchmark b = benchmark_bfs(bfs_seq, &g, SOURCE, REPS, level, queue, samples);
+    Benchmark b = benchmark_bfs(run_seq, &g, SOURCE, REPS, level, queue, samples);
+    if (b.num_levels < 0) {                                 /* a execução falhou: */
+        fprintf(stderr, "bfs_seq: '%s' failed to run\n", path);
+        free(level); free(queue); graph_free(&g);           /* libera o que alocou */
+        return RUN_IO_ERROR;                                /* e desiste deste grafo */
+    }
 
     /* Fase 3: avalia — valida level[] e imprime o relatório. */
     int32_t bad = -1;                                       /* vértice que falhou, se algum */
