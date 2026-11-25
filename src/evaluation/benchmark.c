@@ -2,7 +2,6 @@
 
 #include <stdlib.h>
 
-#include "bfs.h"
 #include "common/timer.h"
 
 static int cmp_double(const void *a, const void *b) {
@@ -21,14 +20,14 @@ Timing timing_summarize(double *samples, int count) {
     return t;
 }
 
-Benchmark benchmark_bfs(const Graph *g, int32_t source, int reps, int32_t *level,
-                        int32_t *queue, double *samples) {
+Benchmark benchmark_bfs(BfsFunction bfs, const Graph *g, int32_t source, int reps,
+                        int32_t *level, int32_t *queue, double *samples) {
     Benchmark b = {.reps = reps};                        /* resultado; guarda quantas repetições */
    
-    bfs_seq(g, source, level, queue);                    /* aquecimento, sem cronometrar */
+    bfs(g, source, level, queue);                        /* aquecimento, sem cronometrar */
     for (int r = 0; r < reps; r++) {                     /* reps execuções medidas */
         double t0 = now_ms();                            /* marca o início */
-        b.num_levels = bfs_seq(g, source, level, queue); /* roda o BFS; guarda nº de níveis */
+        b.num_levels = bfs(g, source, level, queue);     /* roda o BFS; guarda nº de níveis */
         samples[r] = now_ms() - t0;                      /* tempo desta execução, em ms */
     }
     b.timing = timing_summarize(samples, reps);          /* mediana, mínimo e máximo */

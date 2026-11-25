@@ -1,6 +1,7 @@
 #include <stdlib.h>
 
-#include "bfs/benchmark.h"
+#include "bfs/bfs.h"
+#include "evaluation/benchmark.h"
 #include "test_util.h"
 
 static void test_summary_odd_count(void) {
@@ -32,7 +33,7 @@ static void test_benchmark_keeps_last_result(void) {
     CHECK(graph_from_edges(4, 3, src, dst, &g) == 0);
     int32_t level[4], queue[4];
     double samples[3];
-    Benchmark b = benchmark_bfs(&g, 0, 3, level, queue, samples);
+    Benchmark b = benchmark_bfs(bfs_seq, &g, 0, 3, level, queue, samples);
     CHECK(b.reps == 3);
     CHECK(b.num_levels == 4);
     CHECK(level[0] == 0 && level[1] == 1 && level[2] == 2 && level[3] == 3);

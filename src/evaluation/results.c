@@ -11,7 +11,7 @@
 
 int results_create_dir(void) {
     if (mkdir(RESULTS_DIR, 0755) == 0 || errno == EEXIST) return 0;
-    fprintf(stderr, "bfs_seq: cannot create '%s': %s\n", RESULTS_DIR, strerror(errno));
+    fprintf(stderr, "results: cannot create '%s': %s\n", RESULTS_DIR, strerror(errno));
     return -1;
 }
 
@@ -22,11 +22,11 @@ static void utc_timestamp(char *out, size_t size) {
     strftime(out, size, "%Y-%m-%dT%H:%M:%SZ", &utc);
 }
 
-int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *b,
+int results_append_csv(const char *csv_path, const char *graph_name, const Graph *g, const Benchmark *b,
                        uint64_t checksum, int valid) {
-    FILE *f = fopen(CSV_PATH, "a");
+    FILE *f = fopen(csv_path, "a");
     if (!f) {
-        fprintf(stderr, "bfs_seq: cannot open '%s': %s\n", CSV_PATH, strerror(errno));
+        fprintf(stderr, "results: cannot open '%s': %s\n", csv_path, strerror(errno));
         return -1;
     }
     fseek(f, 0, SEEK_END);
@@ -40,7 +40,7 @@ int results_append_csv(const char *graph_name, const Graph *g, const Benchmark *
             (unsigned long long)g->seed, b->num_levels, b->reps, b->timing.median_ms,
             b->timing.min_ms, b->timing.max_ms, (unsigned long long)checksum, valid);
     if (fclose(f) != 0) {
-        fprintf(stderr, "bfs_seq: failed writing '%s': %s\n", CSV_PATH, strerror(errno));
+        fprintf(stderr, "results: failed writing '%s': %s\n", csv_path, strerror(errno));
         return -1;
     }
     return 0;
