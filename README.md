@@ -5,16 +5,68 @@ objetivo de reduzir o tempo de execução e analisar o comportamento da aplicaç
 
 ## Sumário
 
-1. [Considerações iniciais](#1-considerações-iniciais)
-   1. [O problema](#11-o-problema)
-   2. [Tipo de grafo](#12-tipo-de-grafo)
-   3. [Abordagem do BFS sequencial](#13-abordagem-do-bfs-sequencial)
-   4. [O que é medido](#14-o-que-é-medido)
-2. [Representação do grafo](#2-representação-do-grafo)
+1. [Como rodar](#1-como-rodar)
+2. [Resultado](#2-resultado)
+3. [Estrutura do projeto](#3-estrutura-do-projeto)
+4. [Embasamento teórico](#4-embasamento-teórico)
+   1. [O problema](#41-o-problema)
+   2. [Tipo de grafo](#42-tipo-de-grafo)
+   3. [Abordagem do BFS sequencial](#43-abordagem-do-bfs-sequencial)
+   4. [O que é medido](#44-o-que-é-medido)
+5. [Representação do grafo](#5-representação-do-grafo)
 
-## 1. Considerações iniciais
+## 1. Como rodar
 
-### 1.1 O problema
+Requisitos: Linux (ou WSL no Windows, ou Google Colab), `gcc`, `make`, o CUDA Toolkit
+(`nvcc`) e uma GPU NVIDIA. Python com `matplotlib` só é preciso para o gráfico.
+
+Na pasta do projeto (a pasta extraída do zip):
+
+```bash
+make                                  # compila bin/gen_graph e bin/bfs
+make inputs                           # gera os grafos de 2M, 8M e 16M vértices em inputs/ (~1 GB)
+./bin/bfs --impl seq  inputs/*.bin    # BFS sequencial (CPU)
+./bin/bfs --impl cuda inputs/*.bin    # BFS em CUDA (GPU)
+python3 scripts/plot_bfs.py           # gráfico em results/bfs.png
+```
+
+Cada execução imprime níveis, tempo, checksum e validação de cada grafo, e acrescenta
+uma linha a `results/bfs.csv`; o gráfico usa a medição mais recente de cada versão.
+O código é compilado para GPUs `sm_75` (Turing) ou mais novas; para outra arquitetura,
+use `make CUDA_ARCH=sm_XX`. `make test` roda os testes.
+
+## 2. Resultado
+
+Mediana de 5 execuções, numa NVIDIA RTX 2060. As duas versões produzem o mesmo
+`level[]` (mesmo checksum) em todos os grafos.
+
+![Tempo do BFS sequencial e em CUDA por número de vértices](results/bfs.png)
+
+| Vértices | Sequencial (CPU) | CUDA (GPU) | Speedup |
+|---|---|---|---|
+| 2M | 328,38 ms | 13,75 ms | 24× |
+| 8M | 2.503,47 ms | 66,08 ms | 38× |
+| 16M | 6.373,65 ms | 136,23 ms | 47× |
+
+## 3. Estrutura do projeto
+
+```
+.
+├── Makefile           make (compila), make inputs (gera os grafos), make test
+├── src/
+│   ├── common/        o grafo em CSR: leitura e escrita do .bin, cronômetro
+│   ├── generator/     gen_graph: gera os grafos aleatórios conexos
+│   ├── bfs/           bfs: a main (--impl), o BFS sequencial (bfs_seq.c) e em CUDA (bfs_cuda.cu)
+│   └── evaluation/    mede, valida, imprime e registra cada execução
+├── tests/             testes de unidade (C) e da linha de comando (test_cli.sh)
+├── scripts/           run_seq.sh e run_cuda.sh (compilam, geram e medem) e plot_bfs.py
+├── inputs/            grafos gerados (.bin), fora do git
+└── results/           bfs.csv (todas as medições) e bfs.png (gráfico)
+```
+
+## 4. Embasamento teórico
+
+### 4.1 O problema
 
 Dado um grafo e um vértice de origem (`source`, sempre o vértice 0), o BFS calcula a
 distância mínima (em arestas) da origem até cada vértice. A saída é o vetor `level[]`:
@@ -22,7 +74,7 @@ distância mínima (em arestas) da origem até cada vértice. A saída é o veto
 para um grafo e uma origem, então as versões sequencial e CUDA devem produzir
 exatamente o mesmo `level[]`.
 
-### 1.2 Tipo de grafo
+### 4.2 Tipo de grafo
 
 | Característica | Escolha |
 |---|---|
@@ -36,14 +88,14 @@ exatamente o mesmo `level[]`.
 O gerador (`gen_graph`) recebe o número de vértices `n`. A semente (`SEED`, 42) é
 fixa, então o mesmo `n` gera o mesmo grafo em qualquer máquina.
 
-### 1.3 Abordagem do BFS sequencial
+### 4.3 Abordagem do BFS sequencial
 
 BFS síncrono por nível (`bfs_seq`): os vértices do nível *k* (a fronteira, *frontier*)
 geram a fronteira do nível *k+1*. O custo é O(n + m). O laço por nível corresponde a um
 lançamento de kernel por nível na versão CUDA, então as duas versões executam o mesmo
 algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
 
-### 1.4 O que é medido
+### 4.4 O que é medido
 
 - **Tempo:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
   validação). 1 aquecimento (*warm-up*) + 5 repetições (`REPS`); reporta-se a
@@ -59,7 +111,7 @@ versões, com as colunas
 `timestamp,impl,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid`;
 `impl` diz qual versão rodou.
 
-## 2. Representação do grafo
+## 5. Representação do grafo
 
 O grafo é a matriz de adjacência em CSR: `A[u][v] = 1` se existe a aresta {u, v}, e
 só as células iguais a 1 são guardadas, linha por linha. Cada linha é a lista de
