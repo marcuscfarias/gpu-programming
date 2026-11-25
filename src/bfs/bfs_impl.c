@@ -19,6 +19,7 @@ static int32_t seq_run(const Graph *g, int32_t source, int32_t *level, void *wor
 
 static const BfsImpl IMPLEMENTATIONS[] = {
     {"seq", seq_prepare, seq_run, free},
+    {"cuda", bfs_cuda_prepare, bfs_cuda, bfs_cuda_release},
 };
 
 const BfsImpl *bfs_impl_find(const char *name) {

@@ -81,6 +81,14 @@ expect_exit 0 "$BIN/bfs" inputs/graph_1500_s42.bin
 [ -n "$first_checksum" ] && [ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
     fail "same graph gave different checksums"
 
+# --impl cuda: mesma tabela, mesmo checksum do seq no mesmo grafo.
+expect_exit 0 "$BIN/bfs" --impl cuda inputs/graph_1500_s42.bin
+last="$(wc -l < "$CSV")"
+[ "$(csv_field "$last" 2)" = cuda ] || fail "cuda run should record impl=cuda, got $(csv_field "$last" 2)"
+[ "$(csv_field "$last" 14)" = 1 ] || fail "cuda run should be valid"
+[ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
+    fail "cuda checksum $(checksum_of "$OUT") should match seq $first_checksum"
+
 lines_before="$(wc -l < "$CSV")"
 expect_exit 1 "$BIN/bfs" inputs/graph_1000_s42.bin nope.bin
 [[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
