@@ -20,7 +20,7 @@ GENERATOR_OBJS  = $(call module_objs,generator)
 BFS_OBJS        = $(call module_objs,bfs)
 EVALUATION_OBJS = $(call module_objs,evaluation)
 
-APPS      = $(BIN)/gen_graph $(BIN)/bfs_seq
+APPS      = $(BIN)/gen_graph $(BIN)/bfs
 TEST_SRCS = $(wildcard tests/test_*.c)
 TEST_BINS = $(patsubst tests/%.c,$(BIN)/%,$(TEST_SRCS))
 
@@ -40,7 +40,7 @@ $(OBJ)/tests/%.o: tests/%.c
 $(BIN)/gen_graph: $(OBJ)/generator/gen_graph_main.o $(GENERATOR_OBJS) $(COMMON_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-$(BIN)/bfs_seq: $(OBJ)/bfs/bfs_seq_main.o $(BFS_OBJS) $(EVALUATION_OBJS) $(COMMON_OBJS)
+$(BIN)/bfs: $(OBJ)/bfs/bfs_main.o $(BFS_OBJS) $(EVALUATION_OBJS) $(COMMON_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
 # Os testes podem conferir um módulo com outro (por exemplo, a saída do gerador

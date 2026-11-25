@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testes de linha de comando de bin/gen_graph e bin/bfs_seq. Rodam em um
+# Testes de linha de comando de bin/gen_graph e bin/bfs. Rodam em um
 # diretório temporário para nunca mexer em inputs/ e results/ do repositório.
 set -u
 
@@ -43,17 +43,17 @@ listing="$(ls inputs | tr '\n' ' ')"
 [ "$listing" = "graph_1000_s42.bin graph_1500_s42.bin " ] ||
     fail "inputs/ should hold only the two valid graphs, has: $listing"
 
-# --- bfs_seq -----------------------------------------------------------------
+# --- bfs ---------------------------------------------------------------------
 CSV=results/seq.csv
 HEADER="timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
 csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <linha> <coluna>
 checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
-expect_exit 1 "$BIN/bfs_seq"
+expect_exit 1 "$BIN/bfs"
 [[ "$OUT" == *usage* ]] || fail "no arguments should print usage: $OUT"
 [ ! -e results ] || fail "no arguments should not create results/"
 
-expect_exit 0 "$BIN/bfs_seq" inputs/*.bin
+expect_exit 0 "$BIN/bfs" inputs/*.bin
 [ "$(sed -n 1p "$CSV" 2>/dev/null)" = "$HEADER" ] || fail "CSV header missing or wrong"
 [ "$(wc -l < "$CSV")" -eq 3 ] || fail "should add one line per graph"
 [ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "CSV should hold the file name without directories"
@@ -74,26 +74,36 @@ for col in 5 9 10 11; do
         fail "column $col should have 2 decimals, got $(csv_field 2 $col)"
 done
 
-expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
+expect_exit 0 "$BIN/bfs" inputs/graph_1500_s42.bin
 first_checksum="$(checksum_of "$OUT")"
-expect_exit 0 "$BIN/bfs_seq" inputs/graph_1500_s42.bin
+expect_exit 0 "$BIN/bfs" inputs/graph_1500_s42.bin
 [ -n "$first_checksum" ] && [ "$first_checksum" = "$(checksum_of "$OUT")" ] ||
     fail "same graph gave different checksums"
 
 lines_before="$(wc -l < "$CSV")"
-expect_exit 1 "$BIN/bfs_seq" inputs/graph_1000_s42.bin nope.bin
+expect_exit 1 "$BIN/bfs" inputs/graph_1000_s42.bin nope.bin
 [[ "$OUT" == *nope.bin* ]] || fail "missing file should be named in the error: $OUT"
 [ "$(wc -l < "$CSV")" -eq $((lines_before + 1)) ] ||
     fail "valid file should still run when another one is missing"
 
-# Flag antiga: vira um arquivo inexistente e falha alto.
-expect_exit 1 "$BIN/bfs_seq" --reps 3 inputs/graph_1000_s42.bin
-[[ "$OUT" == *--reps* ]] || fail "old flag should be reported: $OUT"
+# Opção desconhecida: falha alto e não roda nenhum grafo.
+lines_before="$(wc -l < "$CSV")"
+expect_exit 1 "$BIN/bfs" --reps 3 inputs/graph_1000_s42.bin
+[[ "$OUT" == *--reps* ]] || fail "unknown option should be reported: $OUT"
+[ "$(wc -l < "$CSV")" -eq "$lines_before" ] || fail "unknown option should not run any graph"
+
+# --impl escolhe a implementação; seq é o padrão.
+expect_exit 1 "$BIN/bfs" --impl
+[[ "$OUT" == *usage* ]] || fail "--impl without a value should print usage: $OUT"
+expect_exit 1 "$BIN/bfs" --impl xyz inputs/graph_1000_s42.bin
+[[ "$OUT" == *"unknown implementation"* ]] || fail "invalid --impl should be reported: $OUT"
+[ "$(wc -l < "$CSV")" -eq "$lines_before" ] || fail "invalid --impl should not run any graph"
+expect_exit 0 "$BIN/bfs" --impl seq inputs/graph_1000_s42.bin
 
 mkdir readonly && cd readonly
 mkdir results
 chmod 555 results
-expect_exit 1 "$BIN/bfs_seq" ../inputs/graph_1000_s42.bin
+expect_exit 1 "$BIN/bfs" ../inputs/graph_1000_s42.bin
 [[ "$OUT" == *seq.csv* ]] || fail "unwritable results/ should be reported: $OUT"
 chmod 755 results
 cd ..
