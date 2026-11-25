@@ -13,8 +13,9 @@
 int results_create_dir(void);
 
 /* Acrescenta uma linha a csv_path, criando o arquivo com o cabeçalho se
- * necessário. */
-int results_append_csv(const char *csv_path, const char *graph_name, const Graph *g, const Benchmark *b,
-                       uint64_t checksum, int valid);
+ * necessário. impl é o nome da implementação ("seq", "cuda"), na 2ª coluna,
+ * para que todas as medições fiquem na mesma tabela. */
+int results_append_csv(const char *csv_path, const char *impl, const char *graph_name,
+                       const Graph *g, const Benchmark *b, uint64_t checksum, int valid);
 
 #endif

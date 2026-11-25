@@ -1,5 +1,5 @@
 /* bfs: mede o BFS (origem = vértice 0) em arquivos de grafo com a implementação
- * escolhida e acrescenta uma linha por grafo a results/seq.csv.
+ * escolhida e acrescenta uma linha por grafo a results/bfs.csv.
  * Uso: bfs [--impl seq|cuda] graph.bin ...   (seq é o padrão) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,7 +13,7 @@
 
 #define SOURCE 0
 #define REPS   5
-#define CSV_PATH RESULTS_DIR "/seq.csv"
+#define CSV_PATH RESULTS_DIR "/bfs.csv"   /* uma tabela para todas as implementações */
 #define DEFAULT_IMPL "seq"
 #define USAGE "usage: bfs [--impl seq|cuda] graph.bin ...\n"
 
@@ -70,7 +70,7 @@ static int run_one(const BfsImpl *impl, const char *path) {
      * para nunca ser reportado como mero problema de I/O. */
     /* acrescenta uma linha ao CSV; guarda se a escrita falhou */
     int write_failed =
-        results_append_csv(CSV_PATH, name, &g, &b, checksum, vr == VALID_OK) != 0;
+        results_append_csv(CSV_PATH, impl->name, name, &g, &b, checksum, vr == VALID_OK) != 0;
     free(level);                                            /* libera o vetor de saída */
     graph_free(&g);                                         /* libera o grafo */
     if (vr != VALID_OK) return RUN_INVALID;                 /* inválido vence */

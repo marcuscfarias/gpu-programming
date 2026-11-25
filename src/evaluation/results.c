@@ -7,7 +7,7 @@
 #include <time.h>
 
 #define CSV_HEADER \
-    "timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
+    "timestamp,impl,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
 
 int results_create_dir(void) {
     if (mkdir(RESULTS_DIR, 0755) == 0 || errno == EEXIST) return 0;
@@ -22,8 +22,8 @@ static void utc_timestamp(char *out, size_t size) {
     strftime(out, size, "%Y-%m-%dT%H:%M:%SZ", &utc);
 }
 
-int results_append_csv(const char *csv_path, const char *graph_name, const Graph *g, const Benchmark *b,
-                       uint64_t checksum, int valid) {
+int results_append_csv(const char *csv_path, const char *impl, const char *graph_name,
+                       const Graph *g, const Benchmark *b, uint64_t checksum, int valid) {
     FILE *f = fopen(csv_path, "a");
     if (!f) {
         fprintf(stderr, "results: cannot open '%s': %s\n", csv_path, strerror(errno));
@@ -35,8 +35,8 @@ int results_append_csv(const char *csv_path, const char *graph_name, const Graph
     utc_timestamp(stamp, sizeof stamp);
     /* avg_degree é o grau médio real (2m/n), não o grau-alvo do gerador. Duas
      * casas decimais: com três, "6.400" seria lido como milhar em português. */
-    fprintf(f, "%s,%s,%d,%lld,%.2f,%llu,%d,%d,%.2f,%.2f,%.2f,0x%016llx,%d\n", stamp,
-            graph_name, g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
+    fprintf(f, "%s,%s,%s,%d,%lld,%.2f,%llu,%d,%d,%.2f,%.2f,%.2f,0x%016llx,%d\n", stamp,
+            impl, graph_name, g->n, (long long)g->m, 2.0 * (double)g->m / g->n,
             (unsigned long long)g->seed, b->num_levels, b->reps, b->timing.median_ms,
             b->timing.min_ms, b->timing.max_ms, (unsigned long long)checksum, valid);
     if (fclose(f) != 0) {

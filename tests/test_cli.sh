@@ -44,8 +44,8 @@ listing="$(ls inputs | tr '\n' ' ')"
     fail "inputs/ should hold only the two valid graphs, has: $listing"
 
 # --- bfs ---------------------------------------------------------------------
-CSV=results/seq.csv
-HEADER="timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
+CSV=results/bfs.csv
+HEADER="timestamp,impl,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid"
 csv_field() { sed -n "${1}p" "$CSV" | cut -d, -f"$2"; } # <linha> <coluna>
 checksum_of() { grep -o 'checksum=0x[0-9a-f]*' <<< "$1"; }
 
@@ -56,20 +56,21 @@ expect_exit 1 "$BIN/bfs"
 expect_exit 0 "$BIN/bfs" inputs/*.bin
 [ "$(sed -n 1p "$CSV" 2>/dev/null)" = "$HEADER" ] || fail "CSV header missing or wrong"
 [ "$(wc -l < "$CSV")" -eq 3 ] || fail "should add one line per graph"
-[ "$(csv_field 2 2)" = graph_1000_s42.bin ] || fail "CSV should hold the file name without directories"
+[ "$(csv_field 2 3)" = graph_1000_s42.bin ] || fail "CSV should hold the file name without directories"
+[ "$(csv_field 2 2)" = seq ] || fail "CSV should record the implementation, got $(csv_field 2 2)"
 for line in 2 3; do
-    [ "$(csv_field $line 13)" = 1 ] || fail "line $line should be valid"
-    [ "$(csv_field $line 7)" -gt 1 ] || fail "line $line should have more than one level"
-    [ "$(csv_field $line 8)" = 5 ] || fail "line $line should record 5 reps"
+    [ "$(csv_field $line 14)" = 1 ] || fail "line $line should be valid"
+    [ "$(csv_field $line 8)" -gt 1 ] || fail "line $line should have more than one level"
+    [ "$(csv_field $line 9)" = 5 ] || fail "line $line should record 5 reps"
 done
 [[ "$OUT" == *"frontier per level"* ]] || fail "report should show frontier sizes: $OUT"
-[ "$(csv_field 3 12)" = "$(checksum_of "$OUT" | tail -1 | cut -d= -f2)" ] ||
+[ "$(csv_field 3 13)" = "$(checksum_of "$OUT" | tail -1 | cut -d= -f2)" ] ||
     fail "CSV checksum should match the printed one"
-avg="$(csv_field 2 5)"; n="$(csv_field 2 3)"; m="$(csv_field 2 4)"
+avg="$(csv_field 2 6)"; n="$(csv_field 2 4)"; m="$(csv_field 2 5)"
 [ "$avg" = "$(awk -v n="$n" -v m="$m" 'BEGIN { printf "%.2f", 2 * m / n }')" ] ||
     fail "avg_degree should be 2m/n, got $avg"
 # Duas casas decimais: com três, "6.400" seria lido como milhar em português.
-for col in 5 9 10 11; do
+for col in 6 10 11 12; do
     [[ "$(csv_field 2 $col)" =~ ^[0-9]+\.[0-9]{2}$ ]] ||
         fail "column $col should have 2 decimals, got $(csv_field 2 $col)"
 done
@@ -104,7 +105,7 @@ mkdir readonly && cd readonly
 mkdir results
 chmod 555 results
 expect_exit 1 "$BIN/bfs" ../inputs/graph_1000_s42.bin
-[[ "$OUT" == *seq.csv* ]] || fail "unwritable results/ should be reported: $OUT"
+[[ "$OUT" == *bfs.csv* ]] || fail "unwritable results/ should be reported: $OUT"
 chmod 755 results
 cd ..
 

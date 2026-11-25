@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# Gera results/seq.png a partir de results/seq.csv: mediana do tempo do BFS por
+# Gera results/seq.png a partir das linhas impl=seq de results/bfs.csv: mediana do tempo do BFS por
 # número de vértices, com o intervalo mínimo-máximo das repetições.
 # Fica fora do pipeline principal (run_seq.sh), que não depende de Python.
-# Uso: python3 scripts/plot_seq.py [results/seq.csv] [results/seq.png]
+# Uso: python3 scripts/plot_seq.py [results/bfs.csv] [results/seq.png]
 import csv
 import sys
 
@@ -21,9 +21,9 @@ SURFACE = "#fcfcfb"
 def latest_run_per_size(path):
     """Uma linha por n: a mais recente, para que reexecuções não dupliquem pontos."""
     with open(path, newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["valid"] == "1"]
+        rows = [r for r in csv.DictReader(f) if r["impl"] == "seq" and r["valid"] == "1"]
     if not rows:
-        sys.exit(f"plot_seq: no valid rows in {path}")
+        sys.exit(f"plot_seq: no valid seq rows in {path}")
     latest = {}
     for r in sorted(rows, key=lambda r: r["timestamp"]):
         latest[int(r["n"])] = r
@@ -64,6 +64,6 @@ def plot(rows, out_path):
 
 
 if __name__ == "__main__":
-    csv_path = sys.argv[1] if len(sys.argv) > 1 else "results/seq.csv"
+    csv_path = sys.argv[1] if len(sys.argv) > 1 else "results/bfs.csv"
     png_path = sys.argv[2] if len(sys.argv) > 2 else "results/seq.png"
     plot(latest_run_per_size(csv_path), png_path)
