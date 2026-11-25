@@ -6,6 +6,10 @@ objetivo de reduzir o tempo de execução e analisar o comportamento da aplicaç
 ## Sumário
 
 1. [Como rodar](#1-como-rodar)
+   1. [O que é preciso](#11-o-que-é-preciso)
+   2. [Instalar (uma vez por máquina)](#12-instalar-uma-vez-por-máquina)
+   3. [Conferir a instalação](#13-conferir-a-instalação)
+   4. [Compilar e rodar](#14-compilar-e-rodar)
 2. [Resultado](#2-resultado)
 3. [Estrutura do projeto](#3-estrutura-do-projeto)
 4. [Embasamento teórico](#4-embasamento-teórico)
@@ -17,36 +21,96 @@ objetivo de reduzir o tempo de execução e analisar o comportamento da aplicaç
 
 ## 1. Como rodar
 
-Requisitos: Linux (ou WSL no Windows, ou Google Colab), `gcc`, `make`, o CUDA Toolkit
-(`nvcc`) e uma GPU NVIDIA. Python com `matplotlib` só é preciso para o gráfico.
+### 1.1 O que é preciso
 
-Na pasta do projeto (a pasta extraída do zip):
+- Uma GPU NVIDIA com o driver da NVIDIA instalado.
+- Linux (Ubuntu ou Debian), Windows com WSL, ou o Google Colab.
+- Cerca de 1 GB livre em disco para os grafos.
+- Programas: `gcc`, `make`, CUDA Toolkit (`nvcc`) e, só para o gráfico, Python 3 com
+  `matplotlib`. A seção 1.2 mostra como instalar cada um.
+
+### 1.2 Instalar (uma vez por máquina)
+
+Escolha **um** dos caminhos abaixo.
+
+**Google Colab (nada a instalar).** Em *Ambiente de execução → Alterar o tipo de
+ambiente de execução*, escolha uma GPU (por exemplo, T4). O Colab já tem `gcc`,
+`make`, `nvcc` e `matplotlib`. Envie o zip pela aba *Arquivos* e, numa célula:
 
 ```bash
-make                                  # compila bin/gen_graph e bin/bfs
-make inputs                           # gera os grafos de 2M, 8M e 16M vértices em inputs/ (~1 GB)
-./bin/bfs --impl seq  inputs/*.bin    # BFS sequencial (CPU)
-./bin/bfs --impl cuda inputs/*.bin    # BFS em CUDA (GPU)
-python3 scripts/plot_bfs.py           # gráfico em results/bfs.png
+!unzip -q gpu-programming.zip      # troque pelo nome do seu zip
+%cd gpu-programming                # troque pelo nome da pasta extraída
 ```
 
-Cada execução imprime níveis, tempo, checksum e validação de cada grafo, e acrescenta
-uma linha a `results/bfs.csv`; o gráfico usa a medição mais recente de cada versão.
-O código é compilado para GPUs `sm_75` (Turing) ou mais novas; para outra arquitetura,
-use `make CUDA_ARCH=sm_XX`. `make test` roda os testes.
+Depois rode os comandos da seção 1.4, cada um com `!` na frente (por exemplo,
+`!make`).
+
+**Windows (WSL).** Instale o driver da NVIDIA normalmente no Windows (não instale
+driver dentro do WSL). No PowerShell como administrador, instale o Ubuntu e reinicie:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Abra o Ubuntu e instale as ferramentas e o CUDA Toolkit pelo repositório da NVIDIA
+para WSL:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential python3-matplotlib wget
+wget https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb
+sudo dpkg -i cuda-keyring_1.1-1_all.deb
+sudo apt update
+sudo apt install -y cuda-toolkit
+echo 'export PATH=/usr/local/cuda/bin:$PATH' >> ~/.bashrc
+source ~/.bashrc
+```
+
+**Linux (Ubuntu ou Debian).** Se o driver da NVIDIA ainda não estiver instalado
+(`nvidia-smi` não funciona), instale e reinicie:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential python3-matplotlib wget
+sudo ubuntu-drivers install        # só no Ubuntu; depois, reinicie a máquina
+```
+
+Para o CUDA Toolkit, use os mesmos comandos do WSL a partir do `wget`, trocando
+`wsl-ubuntu` no endereço pela sua versão (`ubuntu2404`, `ubuntu2204`, `debian12`...).
+A lista completa está em <https://developer.nvidia.com/cuda-downloads>.
+
+### 1.3 Conferir a instalação
+
+```bash
+nvidia-smi        # mostra a GPU; se falhar, o driver não está instalado
+nvcc --version    # mostra a versão do CUDA; se falhar, refaça a linha do PATH
+gcc --version
+make --version
+```
+
+### 1.4 Compilar e rodar
+
+Extraia o zip, abra um terminal na pasta extraída e rode:
+
+```bash
+make                                  # compila bin/gen_graph e bin/bfs para a GPU desta máquina
+make inputs                           # gera os grafos de 2M, 8M e 16M vértices em inputs/ (~1 min, ~1 GB)
+./bin/bfs --impl seq  inputs/*.bin    # BFS sequencial na CPU (~1 min)
+./bin/bfs --impl cuda inputs/*.bin    # BFS em CUDA na GPU (alguns segundos)
+python3 scripts/plot_bfs.py           # gera o gráfico results/bfs.png
+```
+
+Para cada grafo, o `bfs` imprime os níveis, o tempo, o checksum de `level[]` e se a
+validação passou, e acrescenta uma linha a `results/bfs.csv`. As versões estão certas
+quando o checksum do `seq` e o do `cuda` são iguais no mesmo grafo. O gráfico usa a
+medição mais recente de cada versão. `make test` roda os testes automáticos.
 
 ## 2. Resultado
 
-Mediana de 5 execuções, numa NVIDIA RTX 2060. As duas versões produzem o mesmo
-`level[]` (mesmo checksum) em todos os grafos.
+Mediana de 5 execuções. As duas versões produzem o mesmo `level[]` (mesmo checksum)
+em todos os grafos; o gráfico mostra quantas vezes a GPU foi mais rápida.
 
 ![Tempo do BFS sequencial e em CUDA por número de vértices](results/bfs.png)
-
-| Vértices | Sequencial (CPU) | CUDA (GPU) | Speedup |
-|---|---|---|---|
-| 2M | 328,38 ms | 13,75 ms | 24× |
-| 8M | 2.503,47 ms | 66,08 ms | 38× |
-| 16M | 6.373,65 ms | 136,23 ms | 47× |
 
 ## 3. Estrutura do projeto
 
