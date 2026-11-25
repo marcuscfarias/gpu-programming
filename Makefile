@@ -5,9 +5,10 @@ CPPFLAGS = -Isrc
 CFLAGS   = -std=c11 -O3 -Wall -Wextra -D_GNU_SOURCE -MMD -MP
 LDLIBS   = -lm
 
-# sm_75 é a RTX 2060 (e a T4 do Colab); sobrescreva com make CUDA_ARCH=sm_XX.
+# native compila para a GPU desta máquina, para rodar em qualquer placa NVIDIA.
+# Para compilar numa máquina sem GPU, escolha a arquitetura: make CUDA_ARCH=sm_75.
 NVCC      ?= nvcc
-CUDA_ARCH ?= sm_75
+CUDA_ARCH ?= native
 NVCCFLAGS  = -O3 -arch=$(CUDA_ARCH)
 
 BIN = bin
