@@ -3,6 +3,11 @@
 
 #include "common/graph.h"
 
+/* Assinatura comum das implementações do BFS: preenche level, usa queue como
+ * fila de trabalho e devolve o número de níveis. */
+typedef int32_t (*BfsFunction)(const Graph *g, int32_t source, int32_t *level,
+                               int32_t *queue);
+
 /* Resumo, em milissegundos, das execuções cronometradas. */
 typedef struct {
     double median_ms, min_ms, max_ms;
@@ -14,12 +19,12 @@ typedef struct {
     Timing  timing;
 } Benchmark;
 
-/* Executa o BFS uma vez para aquecer e depois reps vezes cronometradas.
+/* Executa bfs uma vez para aquecer e depois reps vezes cronometradas.
  * level e queue têm n posições e samples tem reps; o chamador aloca todos para
  * que nenhuma alocação entre na medição. Ao final, level guarda o resultado da
  * última execução. reps > 0. */
-Benchmark benchmark_bfs(const Graph *g, int32_t source, int reps, int32_t *level,
-                        int32_t *queue, double *samples);
+Benchmark benchmark_bfs(BfsFunction bfs, const Graph *g, int32_t source, int reps,
+                        int32_t *level, int32_t *queue, double *samples);
 
 /* Ordena samples[0..count) e resume em mediana, mínimo e máximo. count > 0. */
 Timing timing_summarize(double *samples, int count);

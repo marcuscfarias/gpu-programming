@@ -5,13 +5,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "benchmark.h"
-#include "report.h"
-#include "results.h"
-#include "validate.h"
+#include "bfs.h"
+#include "evaluation/benchmark.h"
+#include "evaluation/report.h"
+#include "evaluation/results.h"
+#include "evaluation/validate.h"
 
 #define SOURCE 0
 #define REPS   5
+#define CSV_PATH RESULTS_DIR "/seq.csv"
 
 /* Também são os códigos de saída do programa. */
 enum { RUN_OK = 0, RUN_IO_ERROR = 1, RUN_INVALID = 2 };
@@ -38,7 +40,7 @@ static int run_one(const char *path) {
 
     /* Fase 2: roda o BFS e mede o tempo. */
     /* 1 aquecimento + REPS execuções cronometradas; preenche level e samples */
-    Benchmark b = benchmark_bfs(&g, SOURCE, REPS, level, queue, samples);
+    Benchmark b = benchmark_bfs(bfs_seq, &g, SOURCE, REPS, level, queue, samples);
 
     /* Fase 3: avalia — valida level[] e imprime o relatório. */
     int32_t bad = -1;                                       /* vértice que falhou, se algum */
@@ -55,7 +57,8 @@ static int run_one(const char *path) {
      * não foi registrada é erro de I/O; um resultado inválido tem precedência
      * para nunca ser reportado como mero problema de I/O. */
     /* acrescenta uma linha a results/seq.csv; guarda se a escrita falhou */
-    int write_failed = results_append_csv(name, &g, &b, checksum, vr == VALID_OK) != 0;
+    int write_failed =
+        results_append_csv(CSV_PATH, name, &g, &b, checksum, vr == VALID_OK) != 0;
     free(level);                                            /* libera os vetores do BFS */
     free(queue);
     graph_free(&g);                                         /* libera o grafo */

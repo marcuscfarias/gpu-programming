@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "bfs/bfs.h"
-#include "bfs/validate.h"
+#include "evaluation/validate.h"
 #include "test_util.h"
 
 static Graph make_graph(int32_t n, int64_t num_edges, const int32_t *src,

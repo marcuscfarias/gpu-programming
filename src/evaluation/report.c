@@ -8,7 +8,7 @@
 static void print_frontier_sizes(const int32_t *level, int32_t n, int32_t num_levels) {
     int64_t *sizes = calloc((size_t)num_levels, sizeof *sizes);
     if (!sizes) {
-        fprintf(stderr, "bfs_seq: out of memory for %d frontier sizes\n", num_levels);
+        fprintf(stderr, "report: out of memory for %d frontier sizes\n", num_levels);
         return;
     }
     for (int32_t v = 0; v < n; v++)
