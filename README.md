@@ -47,12 +47,17 @@ algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
 
 - **Tempo:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
   validação). 1 aquecimento (*warm-up*) + 5 repetições (`REPS`); reporta-se a
-  mediana (`median_ms`), além do mínimo e do máximo.
+  mediana (`median_ms`), além do mínimo e do máximo. Na versão CUDA, o grafo é
+  copiado para a GPU uma vez, fora da medição; o tempo inclui reiniciar `level[]`
+  na GPU, os kernels e a cópia de `level[]` de volta para a RAM.
 - **Corretude:** toda execução passa pelo validador de `level[]` (`validate_levels`),
   e o checksum de `level[]` permite comparar as versões sequencial e CUDA.
 
-Cada grafo medido vira uma linha em `results/seq.csv`, com as colunas
-`timestamp,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid`.
+O programa `bfs` escolhe a versão com `--impl seq|cuda` (`seq` é o padrão). Cada
+grafo medido vira uma linha em `results/bfs.csv`, a mesma tabela para as duas
+versões, com as colunas
+`timestamp,impl,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid`;
+`impl` diz qual versão rodou.
 
 ## 2. Representação do grafo
 
