@@ -21,14 +21,16 @@ Timing timing_summarize(double *samples, int count) {
 }
 
 Benchmark benchmark_bfs(BfsFunction bfs, const Graph *g, int32_t source, int reps,
-                        int32_t *level, int32_t *queue, double *samples) {
-    Benchmark b = {.reps = reps};                        /* resultado; guarda quantas repetições */
-   
-    bfs(g, source, level, queue);                        /* aquecimento, sem cronometrar */
+                        int32_t *level, void *work, double *samples) {
+    Benchmark b = {.reps = reps, .num_levels = -1};      /* resultado; -1 até dar certo */
+
+    if (bfs(g, source, level, work) < 0) return b;       /* aquecimento; falhou: para */
     for (int r = 0; r < reps; r++) {                     /* reps execuções medidas */
         double t0 = now_ms();                            /* marca o início */
-        b.num_levels = bfs(g, source, level, queue);     /* roda o BFS; guarda nº de níveis */
+        int32_t levels = bfs(g, source, level, work);    /* roda o BFS */
         samples[r] = now_ms() - t0;                      /* tempo desta execução, em ms */
+        if (levels < 0) { b.num_levels = -1; return b; } /* falhou: não há medição */
+        b.num_levels = levels;                           /* guarda nº de níveis */
     }
     b.timing = timing_summarize(samples, reps);          /* mediana, mínimo e máximo */
     return b;                                            /* níveis, repetições e tempos */

@@ -5,3 +5,4 @@ Makefile text eol=lf
 *.md text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+*.cu text eol=lf
