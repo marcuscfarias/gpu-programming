@@ -5,60 +5,47 @@ objetivo de reduzir o tempo de execução e analisar o comportamento da aplicaç
 
 ## Sumário
 
-1. [Como rodar](#1-como-rodar)
-   1. [O que é preciso](#11-o-que-é-preciso)
-   2. [Instalar (uma vez por máquina)](#12-instalar-uma-vez-por-máquina)
-   3. [Conferir a instalação](#13-conferir-a-instalação)
-   4. [Compilar e rodar](#14-compilar-e-rodar)
-2. [Resultado](#2-resultado)
-3. [Estrutura do projeto](#3-estrutura-do-projeto)
-4. [Embasamento teórico](#4-embasamento-teórico)
-   1. [O problema](#41-o-problema)
-   2. [Tipo de grafo](#42-tipo-de-grafo)
-   3. [Abordagem do BFS sequencial](#43-abordagem-do-bfs-sequencial)
-   4. [O que é medido](#44-o-que-é-medido)
-5. [Representação do grafo](#5-representação-do-grafo)
+1. [Preparar o ambiente](#1-preparar-o-ambiente)
+   1. [Google Colab](#11-google-colab)
+   2. [Linux ou WSL](#12-linux-ou-wsl)
+      1. [Instalar](#121-instalar)
+      2. [Conferir a instalação](#122-conferir-a-instalação)
+2. [Como rodar](#2-como-rodar)
+   1. [Comandos e parâmetros](#21-comandos-e-parâmetros)
+   2. [Extra: gráfico](#22-extra-gráfico)
+3. [Resultado](#3-resultado)
+4. [Estrutura do projeto](#4-estrutura-do-projeto)
+5. [Embasamento teórico](#5-embasamento-teórico)
+   1. [O problema](#51-o-problema)
+   2. [Tipo de grafo](#52-tipo-de-grafo)
+   3. [Abordagem do BFS sequencial](#53-abordagem-do-bfs-sequencial)
+   4. [O que é medido](#54-o-que-é-medido)
+6. [Representação do grafo](#6-representação-do-grafo)
 
-## 1. Como rodar
+## 1. Preparar o ambiente
 
-### 1.1 O que é preciso
+É preciso uma GPU NVIDIA e, para compilar, `gcc`, `make` e o CUDA Toolkit (`nvcc`).
+Escolha **um** dos caminhos abaixo e faça uma vez por máquina.
 
-- Uma GPU NVIDIA com o driver da NVIDIA instalado.
-- Linux (Ubuntu ou Debian), Windows com WSL, ou o Google Colab.
-- Cerca de 1 GB livre em disco para os grafos.
-- Programas: `gcc`, `make`, CUDA Toolkit (`nvcc`) e, só para o gráfico, Python 3 com
-  `matplotlib`. A seção 1.2 mostra como instalar cada um.
+### 1.1 Google Colab
 
-### 1.2 Instalar (uma vez por máquina)
+Não precisa instalar nada: o Colab já tem `gcc`, `make` e `nvcc`.
 
-Escolha **um** dos caminhos abaixo.
+### 1.2 Linux ou WSL
 
-**Google Colab (nada a instalar).** Em *Ambiente de execução → Alterar o tipo de
-ambiente de execução*, escolha uma GPU (por exemplo, T4). O Colab já tem `gcc`,
-`make`, `nvcc` e `matplotlib`. Envie o zip pela aba *Arquivos* e, numa célula:
+É preciso ter o driver da NVIDIA (no WSL, é o driver do Windows). No WSL, rode tudo
+dentro do Ubuntu.
 
-```bash
-!unzip -q gpu-programming.zip      # troque pelo nome do seu zip
-%cd gpu-programming                # troque pelo nome da pasta extraída
-```
+#### 1.2.1 Instalar
 
-Depois rode os comandos da seção 1.4, cada um com `!` na frente (por exemplo,
-`!make`).
-
-**Windows (WSL).** Instale o driver da NVIDIA normalmente no Windows (não instale
-driver dentro do WSL). No PowerShell como administrador, instale o Ubuntu e reinicie:
-
-```powershell
-wsl --install -d Ubuntu
-```
-
-Abra o Ubuntu e instale as ferramentas e o CUDA Toolkit pelo repositório da NVIDIA
-para WSL:
+Instale as ferramentas e o CUDA Toolkit. No Linux, troque `wsl-ubuntu` pela sua
+versão (`ubuntu2404`, `ubuntu2204`, `debian12`...):
 
 ```bash
+DISTRO=wsl-ubuntu
 sudo apt update
-sudo apt install -y build-essential python3-matplotlib wget
-wget https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb
+sudo apt install -y build-essential wget
+wget https://developer.download.nvidia.com/compute/cuda/repos/$DISTRO/x86_64/cuda-keyring_1.1-1_all.deb
 sudo dpkg -i cuda-keyring_1.1-1_all.deb
 sudo apt update
 sudo apt install -y cuda-toolkit
@@ -66,71 +53,147 @@ echo 'export PATH=/usr/local/cuda/bin:$PATH' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**Linux (Ubuntu ou Debian).** Se o driver da NVIDIA ainda não estiver instalado
-(`nvidia-smi` não funciona), instale e reinicie:
+#### 1.2.2 Conferir a instalação
 
-```bash
-sudo apt update
-sudo apt install -y build-essential python3-matplotlib wget
-sudo ubuntu-drivers install        # só no Ubuntu; depois, reinicie a máquina
-```
-
-Para o CUDA Toolkit, use os mesmos comandos do WSL a partir do `wget`, trocando
-`wsl-ubuntu` no endereço pela sua versão (`ubuntu2404`, `ubuntu2204`, `debian12`...).
-A lista completa está em <https://developer.nvidia.com/cuda-downloads>.
-
-### 1.3 Conferir a instalação
+Os quatro comandos devem imprimir uma versão, sem erro:
 
 ```bash
 nvidia-smi        # mostra a GPU; se falhar, o driver não está instalado
-nvcc --version    # mostra a versão do CUDA; se falhar, refaça a linha do PATH
+nvcc --version    # mostra a versão do CUDA; se falhar, refaça o passo do PATH
 gcc --version
 make --version
 ```
 
-### 1.4 Compilar e rodar
+## 2. Como rodar
 
-Extraia o zip, abra um terminal na pasta extraída e rode:
+Rode os passos em ordem. Os passos 2 e 3 só precisam ser feitos uma vez.
+
+No Colab, escolha um ambiente de execução com GPU (*Ambiente de execução → Alterar o
+tipo de ambiente de execução*, por exemplo T4), envie o zip do projeto pela aba
+*Arquivos* e extraia com `!unzip -q gpu-programming.zip`. Depois, use `%cd` no lugar
+de `cd` e ponha `!` antes dos outros comandos (por exemplo, `!make`).
+
+1. Entre na pasta do projeto:
+
+   ```bash
+   cd gpu-programming    # troque pelo caminho da pasta do projeto
+   ```
+
+2. Compile os programas (`bin/gen_graph` e `bin/bfs`):
+
+   ```bash
+   make
+   ```
+
+3. Gere os grafos de 2M, 8M e 16M vértices em `inputs/` (~1 min, ~1 GB em disco):
+
+   ```bash
+   make inputs
+   ```
+
+4. Rode o BFS sequencial, na CPU (~1 min):
+
+   ```bash
+   ./bin/bfs --impl seq inputs/*.bin
+   ```
+
+5. Rode o BFS em CUDA, na GPU (alguns segundos):
+
+   ```bash
+   ./bin/bfs --impl cuda inputs/*.bin
+   ```
+
+**O que sai.** Para cada grafo, o `bfs` imprime os níveis, o tempo, o checksum de
+`level[]` e se a validação passou, e acrescenta uma linha a `results/bfs.csv`. As
+duas versões estão certas quando o checksum do `seq` e o do `cuda` são iguais no
+mesmo grafo.
+
+### 2.1 Comandos e parâmetros
+
+Parâmetros entre colchetes são opcionais.
+
+**`make`**
+
+| Comando | O que faz |
+|---|---|
+| `make` | Compila `bin/gen_graph` e `bin/bfs` para a GPU desta máquina |
+| `make CUDA_ARCH=sm_75` | Compila para uma arquitetura escolhida (útil numa máquina sem GPU; `sm_75` é a T4) |
+| `make inputs` | Gera os grafos padrão (2M, 8M e 16M vértices) em `inputs/` |
+| `make run` | O mesmo que `bash scripts/run_seq.sh` |
+| `make clean` | Apaga `bin/` |
+
+**`./bin/gen_graph [n ...]`** gera um grafo aleatório conexo para cada `n` (número
+de vértices, inteiro de 2 a 134217727) e grava em `inputs/graph_<n>_s42.bin`. Sem
+argumentos, gera 2M, 8M e 16M vértices.
 
 ```bash
-make                                  # compila bin/gen_graph e bin/bfs para a GPU desta máquina
-make inputs                           # gera os grafos de 2M, 8M e 16M vértices em inputs/ (~1 min, ~1 GB)
-./bin/bfs --impl seq  inputs/*.bin    # BFS sequencial na CPU (~1 min)
-./bin/bfs --impl cuda inputs/*.bin    # BFS em CUDA na GPU (alguns segundos)
-python3 scripts/plot_bfs.py           # gera o gráfico results/bfs.png
+./bin/gen_graph 1000000           # um grafo de 1M vértices
+./bin/gen_graph 500000 4000000    # dois grafos
 ```
 
-Para cada grafo, o `bfs` imprime os níveis, o tempo, o checksum de `level[]` e se a
-validação passou, e acrescenta uma linha a `results/bfs.csv`. As versões estão certas
-quando o checksum do `seq` e o do `cuda` são iguais no mesmo grafo. O gráfico usa a
-medição mais recente de cada versão. `make test` roda os testes automáticos.
+**`./bin/bfs [--impl seq|cuda] graph.bin ...`** mede o BFS em cada arquivo `.bin`
+(origem no vértice 0, 1 aquecimento + 5 repetições) e acrescenta uma linha por grafo
+a `results/bfs.csv`.
 
-## 2. Resultado
+| Parâmetro | Valores | Padrão |
+|---|---|---|
+| `--impl` | `seq` (CPU) ou `cuda` (GPU); vem antes dos arquivos | `seq` |
+| `graph.bin ...` | Um ou mais grafos gerados pelo `gen_graph` | obrigatório |
+
+O código de saída é 0 se tudo deu certo, 1 em erro de arquivo, memória ou GPU, e 2
+se algum `level[]` não passou na validação.
+
+```bash
+./bin/bfs --impl cuda inputs/graph_2000000_s42.bin    # só um grafo
+```
+
+**`bash scripts/run_seq.sh`** e **`bash scripts/run_cuda.sh`** fazem os passos 2 a 4
+(ou 2, 3 e 5) de uma vez: compilam, geram só os grafos padrão que ainda não existem e
+medem o BFS em todos os `.bin` de `inputs/`.
+
+### 2.2 Extra: gráfico
+
+Opcional: o gráfico só lê o `results/bfs.csv`, que os passos acima já gravaram. Ele
+precisa de Python 3 com `matplotlib`; o Colab já tem, e no Linux ou WSL instale com:
+
+```bash
+sudo apt install -y python3-matplotlib
+```
+
+Depois, gere `results/bfs.png`, com a medição mais recente de cada versão:
+
+```bash
+python3 scripts/plot_bfs.py
+```
+
+Para ler ou gravar outro arquivo, passe os caminhos: `python3 scripts/plot_bfs.py
+[csv] [png]` (o padrão é `results/bfs.csv` e `results/bfs.png`).
+
+## 3. Resultado
 
 Mediana de 5 execuções. As duas versões produzem o mesmo `level[]` (mesmo checksum)
 em todos os grafos; o gráfico mostra quantas vezes a GPU foi mais rápida.
 
 ![Tempo do BFS sequencial e em CUDA por número de vértices](results/bfs.png)
 
-## 3. Estrutura do projeto
+## 4. Estrutura do projeto
 
 ```
 .
-├── Makefile           make (compila), make inputs (gera os grafos), make test
 ├── src/
-│   ├── common/        o grafo em CSR: leitura e escrita do .bin, cronômetro
-│   ├── generator/     gen_graph: gera os grafos aleatórios conexos
-│   ├── bfs/           bfs: a main (--impl), o BFS sequencial (bfs_seq.c) e em CUDA (bfs_cuda.cu)
-│   └── evaluation/    mede, valida, imprime e registra cada execução
-├── tests/             testes de unidade (C) e da linha de comando (test_cli.sh)
-├── scripts/           run_seq.sh e run_cuda.sh (compilam, geram e medem) e plot_bfs.py
+│   ├── generator/     programa gen_graph: gera os grafos aleatórios conexos
+│   ├── bfs/           programa bfs: o BFS sequencial e o em CUDA, escolhidos com --impl
+│   ├── common/        o que os dois programas usam: o grafo em CSR e o cronômetro
+│   └── evaluation/    mede, valida, imprime e registra cada execução do bfs
+├── scripts/           gráfico (plot_bfs.py) e execução completa (run_seq.sh, run_cuda.sh)
 ├── inputs/            grafos gerados (.bin), fora do git
-└── results/           bfs.csv (todas as medições) e bfs.png (gráfico)
+├── results/           bfs.csv (todas as medições) e bfs.png (gráfico)
+└── bin/               programas compilados, criada pelo make, fora do git
 ```
 
-## 4. Embasamento teórico
+## 5. Embasamento teórico
 
-### 4.1 O problema
+### 5.1 O problema
 
 Dado um grafo e um vértice de origem (`source`, sempre o vértice 0), o BFS calcula a
 distância mínima (em arestas) da origem até cada vértice. A saída é o vetor `level[]`:
@@ -138,7 +201,7 @@ distância mínima (em arestas) da origem até cada vértice. A saída é o veto
 para um grafo e uma origem, então as versões sequencial e CUDA devem produzir
 exatamente o mesmo `level[]`.
 
-### 4.2 Tipo de grafo
+### 5.2 Tipo de grafo
 
 | Característica | Escolha |
 |---|---|
@@ -152,14 +215,14 @@ exatamente o mesmo `level[]`.
 O gerador (`gen_graph`) recebe o número de vértices `n`. A semente (`SEED`, 42) é
 fixa, então o mesmo `n` gera o mesmo grafo em qualquer máquina.
 
-### 4.3 Abordagem do BFS sequencial
+### 5.3 Abordagem do BFS sequencial
 
 BFS síncrono por nível (`bfs_seq`): os vértices do nível *k* (a fronteira, *frontier*)
 geram a fronteira do nível *k+1*. O custo é O(n + m). O laço por nível corresponde a um
 lançamento de kernel por nível na versão CUDA, então as duas versões executam o mesmo
 algoritmo. O número de níveis (`num_levels`) é o maior nível + 1.
 
-### 4.4 O que é medido
+### 5.4 O que é medido
 
 - **Tempo:** só o BFS, com o grafo já em memória (sem leitura de arquivo nem
   validação). 1 aquecimento (*warm-up*) + 5 repetições (`REPS`); reporta-se a
@@ -175,7 +238,7 @@ versões, com as colunas
 `timestamp,impl,file,n,m,avg_degree,seed,levels,reps,median_ms,min_ms,max_ms,checksum,valid`;
 `impl` diz qual versão rodou.
 
-## 5. Representação do grafo
+## 6. Representação do grafo
 
 O grafo é a matriz de adjacência em CSR: `A[u][v] = 1` se existe a aresta {u, v}, e
 só as células iguais a 1 são guardadas, linha por linha. Cada linha é a lista de
