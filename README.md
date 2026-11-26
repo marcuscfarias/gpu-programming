@@ -85,7 +85,7 @@ de `cd` e ponha `!` antes dos outros comandos (por exemplo, `!make`).
    make
    ```
 
-3. Gere os grafos de 2M, 8M e 16M vértices em `inputs/` (~1 min, ~1 GB em disco):
+3. Gere os grafos de 2M, 8M e 16M vértices em `inputs/` (~1 min):
 
    ```bash
    make inputs
@@ -117,7 +117,6 @@ Parâmetros entre colchetes são opcionais.
 | Comando | O que faz |
 |---|---|
 | `make` | Compila `bin/gen_graph` e `bin/bfs` para a GPU desta máquina |
-| `make CUDA_ARCH=sm_75` | Compila para uma arquitetura escolhida (útil numa máquina sem GPU; `sm_75` é a T4) |
 | `make inputs` | Gera os grafos padrão (2M, 8M e 16M vértices) em `inputs/` |
 | `make run` | O mesmo que `bash scripts/run_seq.sh` |
 | `make clean` | Apaga `bin/` |
