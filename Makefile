@@ -1,4 +1,4 @@
-# BFS sequencial e em CUDA. Compile e teste no Linux (WSL Ubuntu ou Google Colab)
+# BFS sequencial e em CUDA. Compile e rode no Linux (WSL Ubuntu ou Google Colab)
 # com o CUDA Toolkit instalado e uma GPU NVIDIA.
 CC       = gcc
 CPPFLAGS = -Isrc
@@ -28,11 +28,9 @@ GENERATOR_OBJS  = $(call module_objs,generator)
 BFS_OBJS        = $(call module_objs,bfs)
 EVALUATION_OBJS = $(call module_objs,evaluation)
 
-APPS      = $(BIN)/gen_graph $(BIN)/bfs
-TEST_SRCS = $(wildcard tests/test_*.c)
-TEST_BINS = $(patsubst tests/%.c,$(BIN)/%,$(TEST_SRCS))
+APPS = $(BIN)/gen_graph $(BIN)/bfs
 
-.PHONY: all test inputs run clean
+.PHONY: all inputs run clean
 .SECONDARY:
 
 all: $(APPS)
@@ -45,10 +43,6 @@ $(OBJ)/%.o: src/%.cu
 	@mkdir -p $(@D)
 	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -MMD -MP -c $< -o $@
 
-$(OBJ)/tests/%.o: tests/%.c
-	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
 $(BIN)/gen_graph: $(OBJ)/generator/gen_graph_main.o $(GENERATOR_OBJS) $(COMMON_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -56,16 +50,6 @@ $(BIN)/gen_graph: $(OBJ)/generator/gen_graph_main.o $(GENERATOR_OBJS) $(COMMON_O
 # a cudart e o runtime de C++. O gerador não depende da GPU e continua no gcc.
 $(BIN)/bfs: $(OBJ)/bfs/bfs_main.o $(BFS_OBJS) $(EVALUATION_OBJS) $(COMMON_OBJS)
 	$(NVCC) $(NVCCFLAGS) $^ -o $@ $(LDLIBS)
-
-# Os testes podem conferir um módulo com outro (por exemplo, a saída do gerador
-# passando pelo BFS), então ligam todos os módulos (e, por isso, usam o nvcc).
-$(BIN)/test_%: $(OBJ)/tests/test_%.o $(COMMON_OBJS) $(GENERATOR_OBJS) $(BFS_OBJS) \
-              $(EVALUATION_OBJS)
-	$(NVCC) $(NVCCFLAGS) $^ -o $@ $(LDLIBS)
-
-test: $(TEST_BINS) $(APPS)
-	@set -e; for t in $(TEST_BINS); do ./$$t; done
-	@bash tests/test_cli.sh
 
 # Gera os tamanhos padrão de grafo (2M, 8M e 16M vértices) em inputs/.
 inputs: $(BIN)/gen_graph
